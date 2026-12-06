@@ -113,6 +113,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     value: _on(e.key),
                     onChanged: (v) => _toggle(e.key, v),
                   ),
+              const Heading('Alerts'),
+              _row(VI.bell, 'Saved alerts', () => context.push('/alerts')),
               const Heading('Safety'),
               _row(VI.block, 'Blocked users', () => context.push('/blocked')),
               const Heading('About'),

@@ -133,6 +133,7 @@ class Listing {
   final String? brand;
   final String brandType;
   final String? size;
+  final String? measurements;
   final String? colour;
   final String? condition;
   final String? city;
@@ -163,6 +164,7 @@ class Listing {
     this.brand,
     this.brandType = 'named',
     this.size,
+    this.measurements,
     this.colour,
     this.condition,
     this.city,
@@ -223,6 +225,7 @@ class Listing {
       brand: j['brand']?.toString(),
       brandType: (j['brand_type'] ?? 'named').toString(),
       size: j['size']?.toString(),
+      measurements: j['measurements']?.toString(),
       colour: j['colour']?.toString(),
       condition: j['condition']?.toString(),
       city: j['city']?.toString(),

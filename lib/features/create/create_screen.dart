@@ -40,6 +40,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
 
   final _title = TextEditingController();
   final _desc = TextEditingController();
+  final _meas = TextEditingController();
   final _brand = TextEditingController();
   final _colourFree = TextEditingController();
   final _city = TextEditingController();
@@ -92,6 +93,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     _status = l.status;
     _title.text = l.title;
     _desc.text = l.description ?? '';
+    _meas.text = l.measurements ?? '';
     _category = l.category;
     _style = l.style;
     _occasions
@@ -120,7 +122,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   @override
   void dispose() {
     _deb?.cancel();
-    for (final c in [_title, _desc, _brand, _colourFree, _city, _area, _pickup, _rentPrice, _deposit, _salePrice, _origPrice]) {
+    for (final c in [_title, _desc, _meas, _brand, _colourFree, _city, _area, _pickup, _rentPrice, _deposit, _salePrice, _origPrice]) {
       c.dispose();
     }
     super.dispose();
@@ -142,6 +144,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         'brand_type': _brandType,
         'brand': _brandType == 'named' && _brand.text.trim().isNotEmpty ? _brand.text.trim() : null,
         'size': _size,
+        'measurements': _meas.text.trim().isEmpty ? null : _meas.text.trim(),
         'colour': _colourValue,
         'condition': _condition,
         'city': _city.text.trim().isEmpty ? null : _city.text.trim(),
@@ -518,6 +521,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                         _dirty();
                       }),
                   ]),
+                  if (_category != 'bags' && _category != 'women_accessories') ...[
+                    _label('Measurements', hint: 'Optional, helps renters pick the right fit'),
+                    VField(
+                        controller: _meas,
+                        hint: 'e.g. Bust 36", waist 30", length 52"',
+                        maxLines: 2,
+                        minLines: 1,
+                        maxLength: 300,
+                        onChanged: (_) => _dirty()),
+                  ],
                   _label('Colour'),
                   Wrap(spacing: 10, runSpacing: 10, children: [
                     for (final s in kSwatches)

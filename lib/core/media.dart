@@ -17,18 +17,19 @@ String _ext(String name, String fallback) {
 
 final _picker = ImagePicker();
 
-Future<Picked?> pickImage(ImageSource src, {double maxWidth = 1600}) async {
-  final f = await _picker.pickImage(source: src, maxWidth: maxWidth, imageQuality: 85);
+Future<Picked?> pickImage(ImageSource src, {double maxWidth = 1280}) async {
+  final f = await _picker.pickImage(source: src, maxWidth: maxWidth, imageQuality: 72);
   if (f == null) return null;
   return Picked(await f.readAsBytes(), _ext(f.name, 'jpg'));
 }
 
-Future<List<Picked>> pickImages({double maxWidth = 1600, int limit = 8}) async {
+Future<List<Picked>> pickImages({double maxWidth = 1280, int limit = 8}) async {
   if (limit <= 1) {
+    // pickMultiImage ko limit >= 2 chahiye
     final one = await pickImage(ImageSource.gallery, maxWidth: maxWidth);
     return one == null ? [] : [one];
   }
-  final all = await _picker.pickMultiImage(maxWidth: maxWidth, imageQuality: 85);
+  final all = await _picker.pickMultiImage(maxWidth: maxWidth, imageQuality: 72);
   final files = all.take(limit).toList();
   final out = <Picked>[];
   for (final f in files) {
@@ -38,9 +39,9 @@ Future<List<Picked>> pickImages({double maxWidth = 1600, int limit = 8}) async {
 }
 
 Future<Picked?> pickVideo(ImageSource src) async {
-  final f = await _picker.pickVideo(source: src, maxDuration: const Duration(seconds: 30));
+  final f = await _picker.pickVideo(source: src, maxDuration: const Duration(seconds: 20));
   if (f == null) return null;
   final size = await f.length();
-  if (size > 40 * 1024 * 1024) throw Exception('Video is too large (max 40 MB).');
+  if (size > 15 * 1024 * 1024) throw Exception('Video is too large (max 15 MB). Record a shorter clip.');
   return Picked(await f.readAsBytes(), _ext(f.name, 'mp4'));
 }

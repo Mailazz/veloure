@@ -1,5 +1,6 @@
 import 'package:crypto/crypto.dart';
 import 'dart:typed_data';
+import '../core/data.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/env.dart';
 import 'models.dart';
@@ -206,6 +207,31 @@ class SearchResult {
 }
 
 class ListingRepo {
+
+  /// Search ko alert ki tarah save karo (nayi matching listing par bell notification)
+  Future<void> saveSearch(SearchFilters f) async {
+    final parts = <String>[
+      if (f.q.trim().isNotEmpty) f.q.trim(),
+      if (f.category != null) (kCategories[f.category] ?? f.category!),
+      if (f.max != null) 'under Rs ${f.max}',
+    ];
+    await db.rpc('save_search', params: {
+      'p_label': parts.join(' · '),
+      'p_q': f.q.trim(),
+      'p_category': f.category,
+      'p_types': f.types,
+      'p_max': f.max,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> mySavedSearches() async {
+    final r = await db.from('saved_searches').select().order('created_at', ascending: false);
+    return List<Map<String, dynamic>>.from(r as List);
+  }
+
+  Future<void> deleteSavedSearch(String id) async {
+    await db.from('saved_searches').delete().eq('id', id);
+  }
   /// Is listing ke baare me jin logon ne chat ki (buyer chunne ke liye)
   Future<List<Profile>> chattedWith(String listingId) async {
     final rows = await db.from('conversations').select('user_a, user_b').eq('listing_id', listingId);

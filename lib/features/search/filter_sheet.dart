@@ -71,6 +71,31 @@ class _FilterSheetState extends State<_FilterSheet> {
     Navigator.pop(context, f);
   }
 
+  bool _saving = false;
+
+  /// Abhi ke filters ko alert bana do
+  Future<void> _saveAlert() async {
+    if (_saving) return;
+    f.min = int.tryParse(_min.text.trim());
+    f.max = int.tryParse(_max.text.trim());
+    if (f.q.trim().isEmpty && f.category == null && f.max == null) {
+      toast(context, 'Pick a category, type a word or set a max price first.', error: true);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ListingRepo().saveSearch(f);
+      if (mounted) {
+        toast(context, 'Alert saved. We will notify you about new matches.');
+        _apply();
+      }
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(children: [
@@ -190,7 +215,11 @@ class _FilterSheetState extends State<_FilterSheet> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: PillButton('SHOW RESULTS', onPressed: _apply),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          PillButton('SHOW RESULTS', onPressed: _apply),
+          const SizedBox(height: 10),
+          TextLink(_saving ? 'SAVING...' : 'SAVE THIS SEARCH AS AN ALERT', onTap: _saveAlert),
+        ]),
       ),
     ]);
   }

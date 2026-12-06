@@ -24,6 +24,7 @@ import 'features/home/home_screen.dart';
 import 'features/listing/listing_detail.dart';
 import 'features/notifications/notifications_screen.dart';
 import 'features/profile/edit_profile.dart';
+import 'features/search/alerts_screen.dart';
 import 'features/profile/my_listings.dart';
 import 'features/profile/my_requests.dart';
 import 'features/profile/profile_screen.dart';
@@ -103,6 +104,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/requests', builder: (c, s) => MyRequestsScreen(tab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0)),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
     GoRoute(path: '/blocked', builder: (c, s) => const BlockedScreen()),
+    GoRoute(path: '/alerts', builder: (c, s) => const AlertsScreen()),
     GoRoute(path: '/verify', builder: (c, s) => const VerifyScreen()),
     GoRoute(path: '/boost/:id', builder: (c, s) => BoostScreen(listingId: s.pathParameters['id']!)),
     GoRoute(path: '/pro', builder: (c, s) => const ProScreen()),

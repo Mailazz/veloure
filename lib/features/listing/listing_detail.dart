@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/data.dart';
@@ -14,6 +16,7 @@ import '../../data/v4.dart';
 import '../../core/widgets/status.dart';
 import 'availability_calendar.dart';
 import 'listing_card.dart';
+import 'size_guide.dart';
 import 'video_player_page.dart';
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
@@ -121,6 +124,50 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Listing ka chhota text, WhatsApp ya copy ke liye
+  String _shareText() {
+    final l = _l!;
+    final price = [
+      if (l.isForRent && l.rentPrice != null) '${money(l.rentPrice)} / day',
+      if (l.isForSale && l.salePrice != null) money(l.salePrice),
+    ].join(' or ');
+    final where = (l.city ?? '').isNotEmpty ? ' in ${l.city}' : '';
+    return '${l.title}${price.isEmpty ? '' : ' - $price'}$where. See it on Veloure: https://mailazz.github.io/veloure/';
+  }
+
+  void _share() {
+    if (_l == null) return;
+    final text = _shareText();
+    showModalBottomSheet(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(VI.share, color: V.maroon),
+            title: Text('Share on WhatsApp', style: ts(13.5)),
+            onTap: () async {
+              Navigator.pop(c);
+              final ok = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+                  mode: LaunchMode.externalApplication);
+              if (!ok && mounted) toast(context, 'Could not open WhatsApp.', error: true);
+            },
+          ),
+          ListTile(
+            leading: const Icon(VI.list, color: V.maroon),
+            title: Text('Copy text', style: ts(13.5)),
+            onTap: () async {
+              Navigator.pop(c);
+              await Clipboard.setData(ClipboardData(text: text));
+              if (mounted) toast(context, 'Copied. Paste it anywhere.');
+            },
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
   }
 
   void _more() {
@@ -277,6 +324,18 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 if (l.style != null) _fact(kStyles[l.style] ?? cap(l.style!)),
                 for (final o in l.occasions) _fact(kOccasions[o] ?? cap(o)),
               ]),
+              if ((l.measurements ?? '').trim().isNotEmpty) ...[
+                const Heading('Measurements', padding: EdgeInsets.fromLTRB(0, 24, 0, 8)),
+                Text(l.measurements!.trim(), style: ts(12.5, w: FontWeight.w300, h: 1.65)),
+              ],
+              if (l.category != 'bags' && l.category != 'women_accessories')
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextLink('SIZE GUIDE', onTap: () => showSizeGuide(context, l.category)),
+                  ),
+                ),
               if ((l.description ?? '').trim().isNotEmpty) ...[
                 const Heading('About', padding: EdgeInsets.fromLTRB(0, 24, 0, 8)),
                 Text(l.description!.trim(), style: ts(12.5, w: FontWeight.w300, h: 1.65)),
@@ -339,6 +398,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           child: Row(children: [
             _circle(VI.back, () => context.pop()),
             const Spacer(),
+            _circle(VI.share, _share),
+            const SizedBox(width: 8),
             if (!_mine) HeartButton(l.id, size: 42),
             const SizedBox(width: 8),
             if (!_mine) _circle(VI.more, _more),
