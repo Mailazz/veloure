@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
@@ -133,6 +134,49 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 
+  static const _catWords = {
+    'men', 'women', 'kids', 'bags', 'old age', 'footwear', 'accessories',
+    'men footwear', 'women footwear', 'women accessories',
+  };
+
+  /// Ek line me horizontal scroll: All + categories + popular (occasion / brand).
+  Widget _chipRow() {
+    final terms = _popular.where((t) => !_catWords.contains(t.toLowerCase())).toList();
+    final q = _q.text.trim().toLowerCase();
+    final chips = <Widget>[
+      VChip('All', selected: _f.category == null && q.isEmpty, onTap: () {
+        _q.clear();
+        _f.category = null;
+        _run();
+      }),
+      for (final e in kCategories.entries)
+        VChip(e.value, selected: _f.category == e.key, onTap: () {
+          setState(() => _f.category = _f.category == e.key ? null : e.key);
+          _run();
+        }),
+      for (final t in terms)
+        VChip(cap(t), selected: q == t.toLowerCase(), onTap: () {
+          if (q == t.toLowerCase()) {
+            _q.clear();
+          } else {
+            _q.text = t;
+            _remember(t);
+          }
+          _run();
+        }),
+    ];
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: chips.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => Center(child: chips[i]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Home se naya preset aaye to apply karo
@@ -144,13 +188,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
     });
     final n = _f.activeCount;
-    final showSuggest = _q.text.isEmpty;
     return SafeArea(
       bottom: false,
       child: Column(children: [
-        const ScreenTitle('Search', back: false),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
           child: Row(children: [
             Expanded(
               child: VField(
@@ -202,6 +244,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ]),
         ),
+        _chipRow(),
         Expanded(
           child: RefreshIndicator(
             color: V.maroon,
@@ -210,45 +253,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               controller: _scroll,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                if (showSuggest && (_popular.isNotEmpty || _recent.isNotEmpty))
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        if (_recent.isNotEmpty) ...[
-                          Text('RECENT', style: ts(10.5, w: FontWeight.w600, ls: 2, color: V.maroon)),
-                          const SizedBox(height: 8),
-                          Wrap(spacing: 8, runSpacing: 8, children: [
-                            for (final r in _recent)
-                              VChip(r, onTap: () {
-                                _q.text = r;
-                                _run();
-                              })
-                          ]),
-                          const SizedBox(height: 14),
-                        ],
-                        if (_popular.isNotEmpty) ...[
-                          Text('POPULAR', style: ts(10.5, w: FontWeight.w600, ls: 2, color: V.maroon)),
-                          const SizedBox(height: 8),
-                          Wrap(spacing: 8, runSpacing: 8, children: [
-                            for (final r in _popular)
-                              VChip(cap(r), onTap: () {
-                                _q.text = r;
-                                _remember(r);
-                                _run();
-                              })
-                          ]),
-                        ],
-                      ]),
-                    ),
-                  ),
-                if (!_loading && _err == null)
-                  SliverToBoxAdapter(
-                    child: Heading(showSuggest ? 'All listings' : 'Results',
-                        trailing: '$_total item${_total == 1 ? '' : 's'}'),
-                  ),
                 if (_loading)
-                  const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(top: 12), child: GridSkeleton()))
+                  const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(top: 4), child: GridSkeleton()))
                 else if (_err != null)
                   SliverFillRemaining(hasScrollBody: false, child: ErrorState(_err!, onRetry: _run))
                 else if (_items.isEmpty)

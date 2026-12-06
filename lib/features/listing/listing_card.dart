@@ -18,12 +18,12 @@ class ModeLabel extends StatelessWidget {
   Widget build(BuildContext context) => text.isEmpty
       ? const SizedBox.shrink()
       : Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.88),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Text(text, style: ts(7.5, w: FontWeight.w300, ls: 1.4, color: V.maroon)),
+          child: Text(text, style: ts(6.5, w: FontWeight.w300, ls: 1.2, color: V.maroon)),
         );
 }
 
@@ -78,8 +78,7 @@ class ListingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final boosted = ref.watch(boostIdsP).valueOrNull?.contains(l.id) ?? false;
-    final meta = [if ((l.size ?? '').isNotEmpty) 'Size ${l.size}', if ((l.city ?? '').isNotEmpty) l.city!].join(' · ');
+    final brand = (l.brandType == 'named' ? (l.brand ?? '').trim() : '');
     return GestureDetector(
       onTap: () => context.push('/listing/${l.id}'),
       child: SizedBox(
@@ -94,11 +93,10 @@ class ListingCard extends ConsumerWidget {
                 child: Stack(fit: StackFit.expand, children: [
                   NetImage(l.coverUrl),
                   Positioned(left: 10, top: 10, child: ModeLabel(l.modeLabel)),
-                  if (boosted) const Positioned(left: 10, bottom: 10, child: FeaturedTag()),
                   if (l.status == 'on_rent')
                     Positioned(
                       left: 10,
-                      bottom: boosted ? 36 : 10,
+                      bottom: 10,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: Colors.black.withOpacity(0.55), borderRadius: BorderRadius.circular(20)),
@@ -109,16 +107,17 @@ class ListingCard extends ConsumerWidget {
                 ]),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 7),
             Text(l.title.isEmpty ? 'Untitled' : l.title,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, w: FontWeight.w500)),
-            if (meta.isNotEmpty)
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, w: FontWeight.w500)),
+            if (brand.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10.5, w: FontWeight.w300, color: V.muted)),
+                child: Text(brand.toUpperCase(),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(9, w: FontWeight.w600, ls: 1.2, color: V.maroon)),
               ),
-            const SizedBox(height: 4),
-            PriceLine(l),
+            const SizedBox(height: 3),
+            PriceLine(l, size: 11),
           ],
         ),
       ),
@@ -134,7 +133,7 @@ class SliverListingGrid extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         sliver: SliverGrid(
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, mainAxisSpacing: 20, crossAxisSpacing: 14, childAspectRatio: 0.56),
+              crossAxisCount: 2, mainAxisSpacing: 20, crossAxisSpacing: 14, childAspectRatio: 0.58),
           delegate: SliverChildBuilderDelegate((c, i) => ListingCard(items[i]), childCount: items.length),
         ),
       );
@@ -152,7 +151,7 @@ class GridSkeleton extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 20,
           crossAxisSpacing: 14,
-          childAspectRatio: 0.56,
+          childAspectRatio: 0.58,
           children: List.generate(
               count,
               (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [

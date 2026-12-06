@@ -91,22 +91,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 Positioned(
-                  top: top + 8,
+                  top: top + 14,
                   left: 16,
                   right: 16,
-                  child: Row(children: [
-                    Text('VELOURE', style: ts(15, w: FontWeight.w600, ls: 6, color: Colors.white)),
-                    const Spacer(),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                     _TopIcon(icon: VI.heart, onTap: () => context.push('/favourites')),
-                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('VELOURE',
+                            textAlign: TextAlign.center,
+                            style: ts(17, w: FontWeight.w600, ls: 7, color: Colors.white)),
+                      ),
+                    ),
                     _TopIcon(icon: VI.bell, dot: unread > 0, onTap: () => context.push('/notifications')),
                   ]),
                 ),
                 // text top-right; scroll karne par halka sa fade hota hai
                 Positioned(
-                  top: top + 64,
+                  top: top + 96,
                   right: 20,
-                  width: w * 0.62,
+                  width: w * 0.55,
                   child: ValueListenableBuilder<double>(
                     valueListenable: _off,
                     builder: (_, o, child) => Opacity(
@@ -116,11 +121,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text('RENT. BUY. SELL.',
                           textAlign: TextAlign.right,
-                          style: ts(10 * s, w: FontWeight.w500, ls: 3.5, color: Colors.white)),
-                      const SizedBox(height: 8),
+                          style: ts(8.5 * s, w: FontWeight.w500, ls: 3, color: Colors.white)),
+                      const SizedBox(height: 6),
                       Text('Dresses for every occasion, from real people.',
                           textAlign: TextAlign.right,
-                          style: ts(17 * s, w: FontWeight.w300, color: Colors.white, h: 1.3)),
+                          style: ts(13 * s, w: FontWeight.w300, color: Colors.white, h: 1.3)),
                     ]),
                   ),
                 ),
@@ -154,7 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       SizedBox(
-                        height: 270,
+                        height: 300,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
