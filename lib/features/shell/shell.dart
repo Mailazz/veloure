@@ -7,7 +7,6 @@ import '../../data/providers.dart';
 import '../../data/v4.dart';
 import '../../data/repos.dart';
 import '../../core/widgets/common.dart';
-import '../trust/help_screens.dart';
 import '../trust/next_action_card.dart';
 
 /// Floating pill bar: Home, Search, + (maroon), Chats, Profile. Labels nahi.
@@ -19,15 +18,8 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  @override
-  void initState() {
-    super.initState();
-    // Pehli baar app khulne par 3-slide tour
-    tourDone().then((done) {
-      if (!done && mounted) context.push('/tour');
-    });
-  }
-
+  // Tour yahan se nahi khulta. Wo sirf naye account ke profile-setup ke baad ek baar aata hai
+  // (setup_screen.dart), taake purane account se login karne par dobara na aaye.
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;

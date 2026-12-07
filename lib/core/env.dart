@@ -7,4 +7,4 @@ const String kAuthRedirect = 'veloure://login-callback/';
 
 // true = jab user ki koi real chat na ho to 3 SAMPLE chats dikhao (sirf dikhane ke liye).
 // Release se pehle false kar do.
-const bool kShowDemoChats = true;
+const bool kShowDemoChats = false;

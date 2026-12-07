@@ -17,6 +17,7 @@ import '../../core/widgets/status.dart';
 import 'availability_calendar.dart';
 import 'listing_card.dart';
 import 'size_guide.dart';
+import '../../core/location.dart';
 import 'video_player_page.dart';
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
@@ -553,7 +554,11 @@ class _PickupAddressState extends State<_PickupAddress> {
     if (_addr != null && _addr!.isNotEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: InfoCard(_addr!, icon: VI.lock, title: widget.mine ? 'Your pickup address (private)' : 'Pickup address'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          InfoCard(_addr!.replaceAll(mapsLinkRe, '').replaceAll('Map:', '').trim(), icon: VI.lock, title: widget.mine ? 'Your pickup address (private)' : 'Pickup address'),
+          if (mapsLinkRe.hasMatch(_addr!))
+            TextLink('OPEN IN MAPS', onTap: () => launchUrl(Uri.parse(mapsLinkRe.firstMatch(_addr!)!.group(0)!), mode: LaunchMode.externalApplication)),
+        ]),
       );
     }
     if (widget.mine) return const SizedBox.shrink();

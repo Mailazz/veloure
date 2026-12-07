@@ -7,6 +7,7 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/safety.dart';
+import '../../core/widgets/status.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repos.dart';
@@ -310,12 +311,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(children: [
           c.isSystem
-              ? Container(
-                  width: 54,
-                  height: 54,
-                  decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle),
-                  alignment: Alignment.center,
-                  child: Text('V', style: ts(20, w: FontWeight.w600, color: Colors.white)))
+              ? ClipOval(child: Image.asset('assets/logo.png', width: 54, height: 54, fit: BoxFit.cover))
               : Avatar(url: c.otherAvatar, name: c.otherName, size: 54),
           const SizedBox(width: 14),
           Expanded(
@@ -326,6 +322,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ts(13.5, w: unread ? FontWeight.w600 : FontWeight.w500))),
+                if (c.isSystem) const Padding(padding: EdgeInsets.only(left: 5), child: VerifiedMark(size: 14)),
                 if (!c.isSystem && c.otherUsername.isNotEmpty)
                   Expanded(
                     child: Padding(
@@ -336,9 +333,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
                   )
                 else
                   const Spacer(),
-                if (c.muted) const Padding(padding: EdgeInsets.only(right: 6), child: Icon(VI.bellOff, size: 14, color: V.muted)),
-                Text(chatTime(c.lastMessageAt),
-                    style: ts(10.5, w: unread ? FontWeight.w600 : FontWeight.w300, color: unread ? V.maroon : V.muted)),
+                if (c.muted) const Icon(VI.bellOff, size: 14, color: V.muted),
               ]),
               if ((c.listingTitle ?? '').isNotEmpty)
                 Padding(
@@ -361,17 +356,22 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
                     decoration: BoxDecoration(color: V.pinkCard, borderRadius: BorderRadius.circular(12)),
                     child: Text('REQUEST', style: ts(8, w: FontWeight.w600, ls: 1, color: V.maroon)),
                   ),
-                if (c.unread > 0)
-                  Padding(padding: const EdgeInsets.only(left: 8), child: CountBadge(c.unread))
-                else if (c.markedUnread)
-                  Container(
-                      margin: const EdgeInsets.only(left: 8),
-                      width: 10,
-                      height: 10,
-                      decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle)),
               ]),
             ]),
           ),
+          const SizedBox(width: 10),
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(chatTime(c.lastMessageAt),
+                style: ts(9.5, w: unread ? FontWeight.w600 : FontWeight.w300, color: unread ? V.maroon : V.muted)),
+            if (c.unread > 0)
+              Padding(padding: const EdgeInsets.only(top: 6), child: CountBadge(c.unread))
+            else if (c.markedUnread)
+              Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle)),
+          ]),
         ]),
       ),
     );
@@ -409,7 +409,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
       case 'rent_request':
         return 'Rent request';
     }
-    return c.lastPreview ?? '';
+    final p = c.lastPreview ?? '';
+    // Veloure ki pehli chat: list mein "Welcome to Veloure!" dikhao (andar dono messages hain, pehle welcome, phir tips)
+    if (c.isSystem && p.startsWith('3 safety tips')) return 'Welcome to Veloure!';
+    return p;
   }
 }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show UserAttributes;
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/auth_state.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
@@ -25,6 +27,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   Profile? _p;
   bool _loading = true;
   bool _saving = false;
+  bool _agree = false;
   String? _err;
 
   @override
@@ -55,9 +58,19 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     super.dispose();
   }
 
+  Future<void> _open(String page) async {
+    try {
+      await launchUrl(Uri.parse('https://mailazz.github.io/veloure/$page'), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
   Future<void> _finish({bool skip = false}) async {
     if (!skip && _name.text.trim().isEmpty) {
       setState(() => _err = 'Please enter your name.');
+      return;
+    }
+    if (!_agree) {
+      setState(() => _err = 'Please tick the box to agree to the Terms of Use and Privacy Policy.');
       return;
     }
     setState(() {
@@ -70,9 +83,17 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         if (!skip && _city != null) 'city': _city,
         'setup_done': true,
       });
+      // Kab agree kiya, ye account me likh lo (fail ho to bhi aage badho)
+      try {
+        await db.auth.updateUser(UserAttributes(data: {'terms_accepted_at': DateTime.now().toUtc().toIso8601String()}));
+      } catch (_) {}
       ref.invalidate(myProfileP);
+      // Ye screen hat jaye to bhi router chalta rahe, isliye pehle pakad lo
+      final router = GoRouter.of(context);
       authNotifier.markSetupDone();
-      if (mounted) context.go('/home');
+      router.go('/home');
+      // Naya account: 3-slide tour sirf yahin ek baar dikhta hai
+      router.push('/tour');
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
     } finally {
@@ -114,6 +135,42 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                         onChanged: (_) => setState(() {})),
                     const SizedBox(height: 12),
                     _CityPicker(value: _city, onChanged: (c) => setState(() => _city = c)),
+                    const SizedBox(height: 20),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() {
+                        _agree = !_agree;
+                        _err = null;
+                      }),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 140),
+                          width: 24,
+                          height: 24,
+                          margin: const EdgeInsets.only(top: 1),
+                          decoration: BoxDecoration(
+                            color: _agree ? V.maroon : Colors.white,
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(color: V.maroon, width: 1.6),
+                          ),
+                          child: _agree ? const Icon(Icons.check, size: 17, color: Colors.white) : null,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            Text('I agree to the ', style: ts(12, w: FontWeight.w400, h: 1.6)),
+                            GestureDetector(
+                                onTap: () => _open('terms.html'),
+                                child: Text('Terms of Use', style: ts(12, w: FontWeight.w600, h: 1.6, color: V.maroon, deco: TextDecoration.underline))),
+                            Text(' and ', style: ts(12, w: FontWeight.w400, h: 1.6)),
+                            GestureDetector(
+                                onTap: () => _open('privacy.html'),
+                                child: Text('Privacy Policy', style: ts(12, w: FontWeight.w600, h: 1.6, color: V.maroon, deco: TextDecoration.underline))),
+                            Text('.', style: ts(12, w: FontWeight.w400, h: 1.6)),
+                          ]),
+                        ),
+                      ]),
+                    ),
                     const SizedBox(height: 16),
                     if (_err != null)
                       Padding(

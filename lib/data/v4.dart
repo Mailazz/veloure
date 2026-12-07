@@ -160,11 +160,21 @@ class NextAction {
 
 // ------------------------------------------------------------------- repos
 class MoneyRepo {
+  static const _videoMime = {
+    'mp4': 'video/mp4',
+    'm4v': 'video/mp4',
+    'mov': 'video/quicktime',
+    'webm': 'video/webm',
+    '3gp': 'video/3gpp',
+    'mkv': 'video/x-matroska',
+  };
+  String _mime(String e) => _videoMime[e] ?? 'image/$e';
+
   Future<String> _upload(String bucket, Uint8List bytes, String ext, {String? folder}) async {
     final e = ext.toLowerCase() == 'jpeg' ? 'jpg' : ext.toLowerCase();
     final path = '${folder ?? myId}/${DateTime.now().microsecondsSinceEpoch}.$e';
     await db.storage.from(bucket).uploadBinary(path, bytes,
-        fileOptions: FileOptions(contentType: 'image/$e', upsert: false));
+        fileOptions: FileOptions(contentType: _mime(e), upsert: false));
     return path;
   }
 
@@ -297,6 +307,16 @@ class MoneyRepo {
       paths.add(await _upload('rental-checks', p.$1, p.$2, folder: requestId));
     }
     await db.rpc('add_rental_check', params: {'p_request': requestId, 'p_type': type, 'p_photos': paths});
+  }
+
+  /// Apna upload kiya hua proof hatao (server check karta hai ke tumne hi add kiya tha)
+  Future<void> removeRentalMedia(String checkId, String path) async {
+    await db.rpc('remove_rental_media', params: {'p_check': checkId, 'p_path': path});
+    try {
+      await db.storage.from('rental-checks').remove([path]);
+    } catch (_) {
+      // file ka asli delete na ho to bhi record hat chuka hai
+    }
   }
 
   Future<String> signed(String bucket, String path) =>
@@ -446,19 +466,24 @@ final submissionsP = FutureProvider.autoDispose<List<Submission>>((ref) => Money
 final adminDashP = FutureProvider.autoDispose<Map<String, dynamic>>((ref) => AdminRepo().dashboard());
 
 /// Internet hai ya nahi: har 20 second me halka sa check.
+/// Ek baar fail hone par turant "No internet" nahi dikhata (slow server / wake-up par jhooti alarm hoti thi).
+/// Lagatar 3 fail hon tabhi offline mana jata hai.
 final onlineP = StreamProvider<bool>((ref) async* {
+  var fails = 0;
+  yield true;
   while (true) {
-    var ok = true;
+    var reached = true;
     try {
-      await db.from('app_settings').select('key').limit(1).timeout(const Duration(seconds: 6));
+      await db.from('app_settings').select('key').limit(1).timeout(const Duration(seconds: 12));
     } catch (e) {
       final s = e.toString();
-      ok = !(s.contains('SocketException') ||
+      reached = !(s.contains('SocketException') ||
           s.contains('ClientException') ||
           s.contains('TimeoutException') ||
           s.contains('Failed host lookup'));
     }
-    yield ok;
-    await Future<void>.delayed(const Duration(seconds: 20));
+    fails = reached ? 0 : fails + 1;
+    yield fails < 3;
+    await Future<void>.delayed(Duration(seconds: fails > 0 ? 5 : 30));
   }
 });

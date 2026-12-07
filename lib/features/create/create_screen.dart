@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
+import '../../core/location.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/media.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
@@ -377,18 +379,171 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     }
   }
 
+  String? get _shownColour => _colourFree.text.trim().isNotEmpty ? _colourFree.text.trim() : _colour;
+
+  Widget _colourField() {
+    final name = _shownColour;
+    final c = swatchColor(name);
+    return GestureDetector(
+      onTap: _pickColour,
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(25)),
+        child: Row(children: [
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: c ?? Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: V.chipBorder),
+            ),
+            child: c == null ? const Icon(Icons.palette_outlined, size: 14, color: V.maroon) : null,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(name ?? 'Choose colour',
+                style: ts(13, w: name == null ? FontWeight.w300 : FontWeight.w500, color: name == null ? V.muted : V.ink)),
+          ),
+          const Icon(Icons.keyboard_arrow_down_rounded, color: V.maroon),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _pickColour() async {
+    final tc = TextEditingController(text: _colourFree.text);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: V.chipBorder, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+            Text('CHOOSE COLOUR', style: ts(13, w: FontWeight.w700, ls: 3, color: V.maroon)),
+            const SizedBox(height: 16),
+            Wrap(spacing: 14, runSpacing: 14, children: [
+              for (final sw in kSwatches)
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _colour = sw.name;
+                      _colourFree.clear();
+                    });
+                    _dirty();
+                    Navigator.pop(c);
+                  },
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: sw.color,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _colour == sw.name ? V.maroon : V.chipBorder, width: _colour == sw.name ? 2.5 : 1),
+                      ),
+                      child: _colour == sw.name
+                          ? Icon(Icons.check, size: 18, color: sw.color.computeLuminance() > 0.6 ? V.maroon : Colors.white)
+                          : null,
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(width: 52, child: Text(sw.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(8.5, w: FontWeight.w400, color: V.muted))),
+                  ]),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            Row(children: [
+              Expanded(child: VField(controller: tc, hint: 'Or type your own colour')),
+              const SizedBox(width: 10),
+              TextLink('USE', onTap: () {
+                final v = tc.text.trim();
+                if (v.isEmpty) return;
+                setState(() {
+                  _colourFree.text = v;
+                  _colour = null;
+                });
+                _dirty();
+                Navigator.pop(c);
+              }),
+            ]),
+            if (_shownColour != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextLink('CLEAR COLOUR', color: V.muted, onTap: () {
+                  setState(() {
+                    _colour = null;
+                    _colourFree.clear();
+                  });
+                  _dirty();
+                  Navigator.pop(c);
+                }),
+              ),
+          ]),
+        ),
+      ),
+    );
+    tc.dispose();
+  }
+
+  bool _locating = false;
+
+  Future<void> _useLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      final p = await detectPlace();
+      if (!mounted) return;
+      setState(() {
+        if ((p.city ?? '').isNotEmpty) _city.text = p.city!;
+        if ((p.area ?? '').isNotEmpty) _area.text = p.area!;
+        final parts = [p.street, p.area, p.city].where((x) => (x ?? '').isNotEmpty).join(', ');
+        _pickup.text = '${parts.isEmpty ? 'Near my location' : parts}\nMap: ${p.mapsLink}';
+        _pickupDirty = true;
+      });
+      _dirty();
+      toast(context, (p.area ?? p.city) == null ? 'Location saved. Please type your area.' : 'Area and city filled from your location.');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _openMap() {
+    final m = mapsLinkRe.firstMatch(_pickup.text);
+    if (m != null) launchUrl(Uri.parse(m.group(0)!), mode: LaunchMode.externalApplication);
+  }
+
   // ---------- ui helpers ----------
   Widget _label(String t, {String? hint}) => Padding(
         padding: const EdgeInsets.fromLTRB(0, 22, 0, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t.toUpperCase(), style: ts(10.5, w: FontWeight.w600, ls: 2, color: V.maroon)),
-          if (hint != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(hint, style: ts(10.5, w: FontWeight.w300, color: V.muted))),
+          Text(t.toUpperCase(), style: ts(12.5, w: FontWeight.w700, ls: 2, color: V.maroon)),
+          if (hint != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(hint, style: ts(11, w: FontWeight.w300, color: V.muted))),
         ]),
       );
 
-  Widget _single(Map<String, String> items, String? value, ValueChanged<String?> on) => Wrap(spacing: 8, runSpacing: 8, children: [
+  /// Ek line me horizontal scroll (Explore jaisa), chhote chips
+  Widget _hRow(List<Widget> chips) => SizedBox(
+        height: 38,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          itemCount: chips.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => Center(child: chips[i]),
+        ),
+      );
+
+  Widget _single(Map<String, String> items, String? value, ValueChanged<String?> on) => _hRow([
         for (final e in items.entries)
-          VChip(e.value, selected: value == e.key, onTap: () {
+          VChip(e.value, compact: true, selected: value == e.key, onTap: () {
             on(value == e.key ? null : e.key);
             _dirty();
           }),
@@ -500,9 +655,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   _label('Style'),
                   _single(kStyles, _style, (v) => setState(() => _style = v)),
                   _label('Occasion', hint: 'Pick all that fit'),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
+                  _hRow([
                     for (final e in kOccasions.entries)
-                      VChip(e.value, selected: _occasions.contains(e.key), onTap: () {
+                      VChip(e.value, compact: true, selected: _occasions.contains(e.key), onTap: () {
                         setState(() => _occasions.contains(e.key) ? _occasions.remove(e.key) : _occasions.add(e.key));
                         _dirty();
                       }),
@@ -532,44 +687,16 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                         onChanged: (_) => _dirty()),
                   ],
                   _label('Colour'),
-                  Wrap(spacing: 10, runSpacing: 10, children: [
-                    for (final s in kSwatches)
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _colour = _colour == s.name ? null : s.name;
-                            _colourFree.clear();
-                          });
-                          _dirty();
-                        },
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: s.color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: _colour == s.name ? V.maroon : V.chipBorder, width: _colour == s.name ? 2.5 : 1),
-                          ),
-                          child: _colour == s.name
-                              ? Icon(Icons.check, size: 17, color: s.color.computeLuminance() > 0.6 ? V.maroon : Colors.white)
-                              : null,
-                        ),
-                      ),
-                  ]),
-                  const SizedBox(height: 10),
-                  VField(
-                      controller: _colourFree,
-                      hint: _colour != null ? 'Selected: $_colour. Or type another colour' : 'Or type your own colour',
-                      onChanged: (v) {
-                        if (v.trim().isNotEmpty) _colour = null;
-                        setState(() {});
-                        _dirty();
-                      }),
+                  _colourField(),
                   _label('Condition'),
                   _single(kConditions, _condition, (v) => setState(() => _condition = v)),
                   _label('City'),
                   VField(controller: _city, hint: 'e.g. Islamabad', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextLink(_locating ? 'FINDING YOUR LOCATION...' : 'USE MY CURRENT LOCATION', onTap: _useLocation),
+                  ),
                   _label('Area', hint: 'Shown to everyone, e.g. F-10 or Gulberg. Not your exact address.'),
                   VField(controller: _area, hint: 'e.g. F-10', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
                   _label('Pickup address (private)', hint: 'Only you see this. It is shared with the renter after you accept their request.'),
@@ -577,6 +704,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     _pickupDirty = true;
                     _dirty();
                   }),
+                  if (mapsLinkRe.hasMatch(_pickup.text))
+                    Align(alignment: Alignment.centerLeft, child: TextLink('OPEN IN MAPS TO CHECK', onTap: _openMap)),
                   if (_rent) ...[
                     _label('Rent price per day'),
                     _money(_rentPrice, 'Price per day'),

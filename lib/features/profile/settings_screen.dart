@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
@@ -118,13 +119,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const Heading('Safety'),
               _row(VI.block, 'Blocked users', () => context.push('/blocked')),
               const Heading('About'),
-              _row(VI.list, 'Terms of use', () => context.push('/legal/terms')),
-              _row(VI.shield, 'Privacy policy', () => context.push('/legal/privacy')),
+              _row(VI.list, 'Terms of use', () => launchUrl(Uri.parse('https://mailazz.github.io/veloure/terms.html'), mode: LaunchMode.externalApplication)),
+              _row(VI.shield, 'Privacy policy', () => launchUrl(Uri.parse('https://mailazz.github.io/veloure/privacy.html'), mode: LaunchMode.externalApplication)),
               const Heading('Account'),
-              _row(VI.logout, 'Log out', _logout),
               _row(VI.trash, 'Delete account', _delete, color: V.maroon),
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
               Center(child: Text('Veloure 1.0', style: ts(11, w: FontWeight.w300, color: V.muted))),
+              const SizedBox(height: 18),
+              // Log out sabse neeche, chhota aur door: galti se na dab jaye
+              Center(child: TextLink('LOG OUT', color: V.muted, onTap: _logout)),
             ]),
           ),
         ]),

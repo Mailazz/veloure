@@ -20,6 +20,13 @@ dependencies:
   video_player: ^2.8.2
   crypto: ^3.0.3
   url_launcher: ^6.2.4
+  geolocator: 11.0.0           # PINNED: Flutter 3.16.9 ke saath chalta hai
+  http: ^1.1.0
+
+# geolocator_android 4.6.x naye androidx/play-services lata hai jinhe AGP 8 chahiye.
+# Flutter 3.16.9 ka template AGP 7 use karta hai, isliye purana safe version pin kiya hai.
+dependency_overrides:
+  geolocator_android: 4.5.3+1
 
 dev_dependencies:
   flutter_test:
@@ -31,7 +38,7 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/logo.png"
-  adaptive_icon_background: "#FDEAEE"
+  adaptive_icon_background: "#FBEFF2"
   adaptive_icon_foreground: "assets/logo.png"
 
 flutter:

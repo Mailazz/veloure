@@ -253,12 +253,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
               GestureDetector(
                 onTap: isSystem ? null : () => context.push('/user/$_otherId'),
                 child: isSystem
-                    ? Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle),
-                        alignment: Alignment.center,
-                        child: Text('V', style: ts(16, w: FontWeight.w600, color: Colors.white)))
+                    ? ClipOval(child: Image.asset('assets/logo.png', width: 40, height: 40, fit: BoxFit.cover))
                     : Avatar(url: _other?.avatarUrl, name: name, size: 40),
               ),
               const SizedBox(width: 12),
@@ -266,7 +261,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: FontWeight.w600))),
-                    if (_other?.isVerified == true) const Padding(padding: EdgeInsets.only(left: 6), child: VerifiedMark(size: 15)),
+                    if (isSystem || _other?.isVerified == true) const Padding(padding: EdgeInsets.only(left: 6), child: VerifiedMark(size: 15)),
                   ]),
                   if ((_other?.ratingCount ?? 0) > 0)
                     Text('${_other!.ratingAvg.toStringAsFixed(1)} rating', style: ts(10.5, w: FontWeight.w300, color: V.muted)),
@@ -425,14 +420,14 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       if (rid == null) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: RentRequestCard(requestId: rid, version: version, otherName: _other?.displayName ?? 'them', onChanged: () async {
+        child: RentRequestCard(requestId: rid, version: version, otherName: _other?.displayName ?? 'them', onSend: (t) => _repo.sendText(widget.id, t), onChanged: () async {
           final fresh = _listing == null ? null : await ListingRepo().get(_listing!.id);
           if (mounted) setState(() => _listing = fresh ?? _listing);
           ref.invalidate(convsP);
         }),
       );
     }
-    final time = '${two(m.createdAt.toLocal().hour)}:${two(m.createdAt.toLocal().minute)}';
+    final time = hm12(m.createdAt);
     Widget content;
     if (m.kind == 'image' && m.mediaPath != null) {
       content = FutureBuilder<String>(
@@ -517,7 +512,8 @@ class RentRequestCard extends StatefulWidget {
   final int version;
   final String otherName;
   final VoidCallback onChanged;
-  const RentRequestCard({super.key, required this.requestId, required this.version, required this.otherName, required this.onChanged});
+  final Future<void> Function(String text)? onSend; // chat me message bhejne ke liye (Buy request)
+  const RentRequestCard({super.key, required this.requestId, required this.version, required this.otherName, required this.onChanged, this.onSend});
   @override
   State<RentRequestCard> createState() => _RentRequestCardState();
 }
@@ -631,7 +627,7 @@ class _RentRequestCardState extends State<RentRequestCard> {
             child: Text('Your review shows once you both have reviewed, or after 7 days.', style: ts(10, w: FontWeight.w300, color: V.muted, h: 1.4)),
           ),
         if (r.status == 'accepted' || r.status == 'on_rent' || r.status == 'returned')
-          RentalChecksSection(requestId: r.id, status: r.status),
+          RentalChecksSection(requestId: r.id, status: r.status, ownerId: r.ownerId),
       ]),
     );
   }
@@ -655,6 +651,35 @@ class _RentRequestCardState extends State<RentRequestCard> {
       w.add(Row(children: [btn('MARK RETURNED', () => _set('returned', confirmTitle: 'Mark as returned?', confirmMsg: 'Do this once you have the item back.'))]));
     } else if (!owner && (r.status == 'pending' || r.status == 'accepted')) {
       w.add(Row(children: [btn('CANCEL REQUEST', () => _cancelWithReason(), outline: true)]));
+    } else if (!owner && r.status == 'on_rent' && _canBuy(r)) {
+      final l = r.listing!;
+      w.add(Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: V.chipBorder)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Liked it? You have had this for ${DateTime.now().difference(r.start).inDays} days.',
+              style: ts(12, w: FontWeight.w500)),
+          const SizedBox(height: 3),
+          Text('You can ask the owner to sell it to you for ${money(l.salePrice)}. You agree on payment directly.',
+              style: ts(10.5, w: FontWeight.w300, color: V.muted, h: 1.45)),
+          const SizedBox(height: 10),
+          Row(children: [
+            btn('ASK TO BUY', () async {
+              final send = widget.onSend;
+              if (send == null) return;
+              setState(() => _busy = true);
+              try {
+                await send('Hi! I have really liked this and would like to buy it for ${money(l.salePrice)}. Is it available to buy?');
+                if (mounted) toast(context, 'Sent. The owner can reply in this chat.');
+              } catch (e) {
+                if (mounted) toast(context, friendlyError(e), error: true);
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            }),
+          ]),
+        ]),
+      ));
     } else if (r.status == 'returned' && !_reviewed) {
       final otherId = owner ? r.renterId : r.ownerId;
       w.add(Row(children: [
@@ -666,6 +691,13 @@ class _RentRequestCardState extends State<RentRequestCard> {
     }
     if (w.isEmpty) return w;
     return [const SizedBox(height: 14), ...w];
+  }
+
+  /// Item 10+ din se renter ke paas hai aur sale ke liye bhi listed hai
+  bool _canBuy(RentRequest r) {
+    final l = r.listing;
+    if (l == null || !l.isForSale || (l.salePrice ?? 0) <= 0) return false;
+    return DateTime.now().difference(r.start).inDays >= 10;
   }
 
   Future<void> _cancelWithReason() async {

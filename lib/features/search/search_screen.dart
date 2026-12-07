@@ -258,7 +258,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 if (_loading)
-                  const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(top: 4), child: GridSkeleton()))
+                  const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(top: 4), child: ExploreSkeleton()))
                 else if (_err != null)
                   SliverFillRemaining(hasScrollBody: false, child: ErrorState(_err!, onRetry: _run))
                 else if (_items.isEmpty)
@@ -277,7 +277,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                   )
                 else
-                  SliverListingGrid(_items),
+                  SliverExploreGrid(_items),
                 if (_more)
                   const SliverToBoxAdapter(
                       child: Padding(

@@ -204,20 +204,21 @@ class VChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback? onTap;
-  const VChip(this.label, {super.key, this.selected = false, this.onTap});
+  final bool compact;
+  const VChip(this.label, {super.key, this.selected = false, this.onTap, this.compact = false});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 13 : 16, vertical: compact ? 7 : 9),
           decoration: BoxDecoration(
             color: selected ? V.maroon : Colors.white,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: selected ? V.maroon : V.chipBorder),
           ),
           child: Text(label,
-              style: ts(11.5, w: FontWeight.w500, color: selected ? Colors.white : V.ink)),
+              style: ts(compact ? 11 : 11.5, w: FontWeight.w500, color: selected ? Colors.white : V.ink)),
         ),
       );
 }

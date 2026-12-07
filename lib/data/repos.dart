@@ -47,6 +47,10 @@ class AuthRepo {
   Future<void> resetPassword(String email) =>
       db.auth.resetPasswordForEmail(email.trim(), redirectTo: kAuthRedirect);
 
+  /// Email me aaya 6-digit code verify karo (link kholne ki zaroorat nahi)
+  Future<void> verifyRecoveryCode(String email, String code) =>
+      db.auth.verifyOTP(email: email.trim(), token: code.trim(), type: OtpType.recovery);
+
   Future<void> updatePassword(String pw) =>
       db.auth.updateUser(UserAttributes(password: pw));
 

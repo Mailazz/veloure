@@ -35,7 +35,7 @@ class ProfileScreen extends ConsumerWidget {
             ScreenTitle('My profile', back: false, actions: [
               IconButton(
                 onPressed: () => context.push('/settings'),
-                icon: const Icon(VI.gear, color: V.maroon, size: 24),
+                icon: const Icon(VI.gear, color: V.ink, size: 27),
               ),
               const SizedBox(width: 8),
             ]),
@@ -125,8 +125,6 @@ class ProfileScreen extends ConsumerWidget {
               const Heading('Admin'),
               _row(context, VI.gear, 'Admin panel', () => context.push('/admin')),
             ],
-            const SizedBox(height: 8),
-            _row(context, VI.gear, 'Settings', () => context.push('/settings')),
           ],
         ),
       ),

@@ -111,7 +111,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Positioned(
                   top: top + 96,
                   right: 20,
-                  width: w * 0.55,
+                  width: w * 0.72,
                   child: ValueListenableBuilder<double>(
                     valueListenable: _off,
                     builder: (_, o, child) => Opacity(
@@ -123,9 +123,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           textAlign: TextAlign.right,
                           style: ts(8.5 * s, w: FontWeight.w500, ls: 3, color: Colors.white)),
                       const SizedBox(height: 6),
-                      Text('Dresses for every occasion, from real people.',
+                      Text('Dresses for every occasion,\nfrom real people.',
                           textAlign: TextAlign.right,
-                          style: ts(13 * s, w: FontWeight.w300, color: Colors.white, h: 1.3)),
+                          maxLines: 2,
+                          style: ts(12 * s, w: FontWeight.w300, color: Colors.white, h: 1.3)),
                     ]),
                   ),
                 ),

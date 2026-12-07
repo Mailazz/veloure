@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'core/auth_state.dart';
 import 'core/theme.dart';
@@ -41,12 +42,15 @@ final _rootKey = GlobalKey<NavigatorState>();
 /// Lazy: pehli baar access par banta hai (main() me Supabase init + authNotifier ke baad).
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootKey,
-  initialLocation: '/home',
+  initialLocation: '/start',
   refreshListenable: authNotifier,
   redirect: (context, state) {
     final loc = state.uri.path;
     final host = state.uri.host;
     final a = authNotifier;
+
+    // App kholte hi chhota sa logo splash (apna kaam khatam karke khud aage bhej deta hai)
+    if (loc == '/start') return null;
 
     // OAuth deep link: veloure://login-callback/?code=...
     // supabase_flutter code ko khud exchange kar leta hai; router sirf sahi screen par bhejta hai.
@@ -76,6 +80,7 @@ final GoRouter appRouter = GoRouter(
   ),
   routes: [
     GoRoute(path: '/', redirect: (c, s) => '/home'),
+    GoRoute(path: '/start', builder: (c, s) => const _Start()),
     GoRoute(path: '/splash', builder: (c, s) => const _Splash()),
     GoRoute(path: '/login', builder: (c, s) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (c, s) => const SignUpScreen()),
@@ -136,4 +141,58 @@ class _Splash extends StatelessWidget {
           ]),
         ),
       );
+}
+
+
+/// App khulte hi ~1 second ka logo animation, phir login ya home (router khud decide karta hai).
+class _Start extends StatefulWidget {
+  const _Start();
+  @override
+  State<_Start> createState() => _StartState();
+}
+
+class _StartState extends State<_Start> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 650))..forward();
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) context.go('/home');
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = CurvedAnimation(parent: _c, curve: Curves.easeOut);
+    return Scaffold(
+      backgroundColor: const Color(0xFFFDEAEE),
+      body: Center(
+        child: FadeTransition(
+          opacity: fade,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.88, end: 1).animate(fade),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: Image.asset('assets/logo.png', width: 112, height: 112),
+              ),
+              const SizedBox(height: 22),
+              Text('VELOURE', style: ts(20, w: FontWeight.w600, ls: 9, color: V.maroon)),
+              const SizedBox(height: 8),
+              Text('RENT. BUY. SELL.', style: ts(9, w: FontWeight.w500, ls: 3, color: V.muted)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }

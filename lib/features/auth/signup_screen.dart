@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
@@ -8,6 +9,39 @@ import '../../core/widgets/common.dart';
 import '../../data/repos.dart';
 import 'auth_scaffold.dart';
 import 'social_buttons.dart';
+
+/// "By signing up you agree to our Terms and Privacy Policy" (dono link asli website par khulte hain)
+class _LegalLine extends StatelessWidget {
+  const _LegalLine();
+
+  Future<void> _open(String page) async {
+    try {
+      await launchUrl(Uri.parse('https://mailazz.github.io/veloure/$page'), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = ts(10.5, w: FontWeight.w300, color: V.muted, h: 1.5);
+    final link = ts(10.5, w: FontWeight.w500, color: V.maroon, h: 1.5);
+    Widget l(String t, String page) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _open(page),
+          child: Text(t, style: link),
+        );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('By signing up you agree to our ', style: base),
+        l('Terms', 'terms.html'),
+        Text(' and ', style: base),
+        l('Privacy Policy', 'privacy.html'),
+        Text('.', style: base),
+      ],
+    );
+  }
+}
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -135,19 +169,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ),
           PillButton('SIGN UP', loading: _loading, onPressed: _signup),
           const SizedBox(height: 10),
-          Text.rich(
-            TextSpan(style: ts(10.5, w: FontWeight.w300, color: V.muted, h: 1.5), children: [
-              const TextSpan(text: 'By signing up you agree to our '),
-              TextSpan(
-                  text: 'Terms',
-                  style: ts(10.5, w: FontWeight.w500, color: V.maroon),
-                  ),
-              const TextSpan(text: ' and '),
-              TextSpan(text: 'Privacy Policy', style: ts(10.5, w: FontWeight.w500, color: V.maroon)),
-              const TextSpan(text: '.'),
-            ]),
-            textAlign: TextAlign.center,
-          ),
+          const _LegalLine(),
           const OrDivider(),
           const SocialButtons(),
           const SizedBox(height: 22),

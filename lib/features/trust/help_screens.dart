@@ -118,6 +118,13 @@ class TourScreen extends StatefulWidget {
 class _TourScreenState extends State<TourScreen> {
   final _pc = PageController();
   int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Dikhte hi "dekh liya" mark kar do, taake back dabane par bhi dobara na aaye
+    SharedPreferences.getInstance().then((sp) => sp.setBool(_tourKey, true)).catchError((_) => false);
+  }
   static const _slides = <(IconData, String, String)>[
     (VI.search, 'Find or list a dress', 'Rent or buy dresses and accessories from people near you. Or list your own in minutes.'),
     (VI.chat, 'Chat and agree directly', 'Talk to the owner, agree on dates and price, and arrange payment between yourselves.'),
@@ -141,7 +148,7 @@ class _TourScreenState extends State<TourScreen> {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: Column(children: [
-            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _done, child: Text('SKIP', style: ts(11, w: FontWeight.w600, ls: 2, color: V.muted)))),
+            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _done, child: Text('SKIP', style: ts(12, w: FontWeight.w600, ls: 2, color: V.maroon)))),
             Expanded(
               child: PageView(
                 controller: _pc,
@@ -158,9 +165,9 @@ class _TourScreenState extends State<TourScreen> {
                           child: Icon(s.$1, size: 48, color: V.maroon),
                         ),
                         const SizedBox(height: 32),
-                        Text(s.$2, textAlign: TextAlign.center, style: ts(20, w: FontWeight.w500)),
-                        const SizedBox(height: 12),
-                        Text(s.$3, textAlign: TextAlign.center, style: ts(13, w: FontWeight.w300, h: 1.7, color: V.muted)),
+                        Text(s.$2, textAlign: TextAlign.center, style: ts(22, w: FontWeight.w600)),
+                        const SizedBox(height: 14),
+                        Text(s.$3, textAlign: TextAlign.center, style: ts(14.5, w: FontWeight.w400, h: 1.7, color: V.ink)),
                       ]),
                     ),
                 ],

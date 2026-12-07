@@ -16,6 +16,7 @@ class ForgotScreen extends StatefulWidget {
 
 class _ForgotScreenState extends State<ForgotScreen> {
   final _email = TextEditingController();
+  final _code = TextEditingController();
   bool _loading = false;
   bool _sent = false;
   String? _err;
@@ -23,6 +24,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
   @override
   void dispose() {
     _email.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -40,7 +42,33 @@ class _ForgotScreenState extends State<ForgotScreen> {
       await AuthRepo().resetPassword(e);
       if (mounted) setState(() => _sent = true);
     } catch (x) {
-      if (mounted) setState(() => _err = friendlyError(x));
+      var m = friendlyError(x);
+      if (m.toLowerCase().contains('rate limit') || m.toLowerCase().contains('seconds')) {
+        m = 'Too many tries. Please wait a minute and try again.';
+      }
+      if (mounted) setState(() => _err = m);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    final c = _code.text.trim();
+    if (c.length < 6) {
+      setState(() => _err = 'Enter the 6-digit code from your email.');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    // verify ke baad router ko seedha "New password" screen par bhejna hai
+    authNotifier.recovery = true;
+    try {
+      await AuthRepo().verifyRecoveryCode(_email.text, c);
+    } catch (x) {
+      authNotifier.recovery = false;
+      if (mounted) setState(() => _err = 'That code is wrong or expired. Check the latest email or send a new code.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -52,8 +80,8 @@ class _ForgotScreenState extends State<ForgotScreen> {
       back: true,
       title: 'Forgot password',
       subtitle: _sent
-          ? 'If an account exists for ${_email.text.trim()}, a reset link is on its way.'
-          : 'Enter your email and we will send you a reset link.',
+          ? 'We sent a 6-digit code to ${_email.text.trim()}. Enter it below. (Check Spam too.)'
+          : 'Enter your email and we will send you a code to reset your password.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -72,9 +100,27 @@ class _ForgotScreenState extends State<ForgotScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(_err!, textAlign: TextAlign.center, style: ts(11.5, color: V.maroon)),
               ),
-            PillButton('SEND LINK', loading: _loading, onPressed: _send),
-          ] else
-            PillButton('BACK TO LOG IN', onPressed: () => context.go('/login')),
+            PillButton('SEND CODE', loading: _loading, onPressed: _send),
+          ] else ...[
+            VField(
+              controller: _code,
+              hint: '6-digit code',
+              prefix: const Icon(VI.lock, size: 20, color: V.muted),
+              keyboard: TextInputType.number,
+              action: TextInputAction.done,
+              onSubmitted: (_) => _verify(),
+            ),
+            const SizedBox(height: 14),
+            if (_err != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(_err!, textAlign: TextAlign.center, style: ts(11.5, color: V.maroon)),
+              ),
+            PillButton('VERIFY CODE', loading: _loading, onPressed: _verify),
+            const SizedBox(height: 6),
+            Center(child: TextLink('SEND A NEW CODE', color: V.muted, onTap: _loading ? null : _send)),
+            Center(child: TextLink('BACK TO LOG IN', color: V.muted, onTap: () => context.go('/login'))),
+          ],
         ],
       ),
     );

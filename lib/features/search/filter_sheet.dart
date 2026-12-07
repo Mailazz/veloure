@@ -10,6 +10,7 @@ Future<SearchFilters?> showFilterSheet(BuildContext context, SearchFilters curre
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => _FilterSheet(initial: current.copy()),
   );
 }
@@ -39,15 +40,150 @@ class _FilterSheetState extends State<_FilterSheet> {
     setState(() => list.contains(v) ? list.remove(v) : list.add(v));
   }
 
-  Widget _title(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
-        child: Text(t.toUpperCase(), style: ts(10.5, w: FontWeight.w600, ls: 2, color: V.maroon)),
+  // ---------- ui helpers (New Listing form jaisa) ----------
+  Widget _label(String t, {String? hint}) => Padding(
+        padding: const EdgeInsets.fromLTRB(0, 22, 0, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t.toUpperCase(), style: ts(12.5, w: FontWeight.w700, ls: 2, color: V.maroon)),
+          if (hint != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(hint, style: ts(11, w: FontWeight.w300, color: V.muted))),
+        ]),
       );
 
-  Widget _chips(Iterable<MapEntry<String, String>> items, bool Function(String) sel, void Function(String) tap) =>
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final e in items) VChip(e.value, selected: sel(e.key), onTap: () => tap(e.key)),
+  /// Ek line me horizontal scroll, chhote chips
+  Widget _hRow(List<Widget> chips) => SizedBox(
+        height: 38,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          itemCount: chips.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => Center(child: chips[i]),
+        ),
+      );
+
+  Widget _chips(Iterable<MapEntry<String, String>> items, bool Function(String) sel, void Function(String) tap) => _hRow([
+        for (final e in items) VChip(e.value, compact: true, selected: sel(e.key), onTap: () => tap(e.key)),
       ]);
+
+  Widget _dot(Color? c) => Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: c ?? Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: V.chipBorder),
+        ),
+        child: c == null ? const Icon(Icons.palette_outlined, size: 14, color: V.maroon) : null,
+      );
+
+  /// Gol, halka grey box: Colour aur Dates dono isi ko use karte hain
+  Widget _box({required Widget leading, required String text, required bool active, required VoidCallback onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(25)),
+          child: Row(children: [
+            leading,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(13, w: active ? FontWeight.w500 : FontWeight.w300, color: active ? V.ink : V.muted)),
+            ),
+            const Icon(Icons.keyboard_arrow_down_rounded, color: V.maroon),
+          ]),
+        ),
+      );
+
+  Widget _colourBox() {
+    final cs = f.colours;
+    final shown = cs.take(3).toList();
+    final Widget leading = shown.isEmpty
+        ? _dot(null)
+        : SizedBox(
+            width: 24.0 + (shown.length - 1) * 14,
+            height: 24,
+            child: Stack(children: [
+              for (var i = 0; i < shown.length; i++) Positioned(left: i * 14.0, child: _dot(swatchColor(shown[i]))),
+            ]),
+          );
+    return _box(
+      leading: leading,
+      text: cs.isEmpty ? 'Choose colour' : cs.join(', '),
+      active: cs.isNotEmpty,
+      onTap: _pickColours,
+    );
+  }
+
+  /// Colour palette bottom sheet (ek ya zyada colour chun sakte ho)
+  Future<void> _pickColours() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => StatefulBuilder(
+        builder: (c, setSheet) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: V.chipBorder, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+            Text('CHOOSE COLOUR', style: ts(13, w: FontWeight.w700, ls: 3, color: V.maroon)),
+            const SizedBox(height: 4),
+            Text('Pick one or more', style: ts(11, w: FontWeight.w300, color: V.muted)),
+            const SizedBox(height: 16),
+            Wrap(spacing: 14, runSpacing: 14, children: [
+              for (final sw in kSwatches)
+                GestureDetector(
+                  onTap: () {
+                    _toggle(f.colours, sw.name);
+                    setSheet(() {});
+                  },
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: sw.color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: f.colours.contains(sw.name) ? V.maroon : V.chipBorder,
+                            width: f.colours.contains(sw.name) ? 2.5 : 1),
+                      ),
+                      child: f.colours.contains(sw.name)
+                          ? Icon(Icons.check, size: 18, color: sw.color.computeLuminance() > 0.6 ? V.maroon : Colors.white)
+                          : null,
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                        width: 52,
+                        child: Text(sw.name,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ts(8.5, w: FontWeight.w400, color: V.muted))),
+                  ]),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            if (f.colours.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextLink('CLEAR COLOURS', color: V.muted, onTap: () {
+                  setState(() => f.colours.clear());
+                  setSheet(() {});
+                }),
+              ),
+            const SizedBox(height: 8),
+            PillButton('DONE', onPressed: () => Navigator.pop(c)),
+          ]),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
 
   Future<void> _pickDates() async {
     final now = DateTime.now();
@@ -59,10 +195,12 @@ class _FilterSheetState extends State<_FilterSheet> {
       builder: (c, child) => Theme(
           data: Theme.of(c).copyWith(colorScheme: Theme.of(c).colorScheme.copyWith(primary: V.maroon)), child: child!),
     );
-    if (r != null) setState(() {
-      f.from = r.start;
-      f.to = r.end;
-    });
+    if (r != null) {
+      setState(() {
+        f.from = r.start;
+        f.to = r.end;
+      });
+    }
   }
 
   void _apply() {
@@ -98,11 +236,14 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final hasDates = f.from != null && f.to != null;
     return Column(children: [
+      const SizedBox(height: 10),
+      Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: V.chipBorder, borderRadius: BorderRadius.circular(2)))),
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
+        padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
         child: Row(children: [
-          Text('FILTERS', style: ts(14, w: FontWeight.w600, ls: 4, color: V.maroon)),
+          Text('FILTERS', style: ts(14, w: FontWeight.w700, ls: 4, color: V.maroon)),
           const Spacer(),
           TextLink('RESET', color: V.muted, onTap: () {
             setState(() {
@@ -110,6 +251,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               f = SearchFilters(q: q);
               _min.clear();
               _max.clear();
+              _brand.clear();
             });
           }),
         ]),
@@ -118,13 +260,13 @@ class _FilterSheetState extends State<_FilterSheet> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _title('Sort by'),
+            _label('Sort by'),
             _chips(
               const {'newest': 'Newest', 'price_asc': 'Price: low to high', 'price_desc': 'Price: high to low', 'saved': 'Most saved'}.entries,
               (k) => f.sort == k,
               (k) => setState(() => f.sort = k),
             ),
-            _title('Type'),
+            _label('Type'),
             _chips(const {'rent': 'Rent', 'sale': 'Buy'}.entries, (k) => f.types?.contains(k) ?? false, (k) {
               setState(() {
                 final t = [...(f.types ?? <String>[])];
@@ -132,83 +274,58 @@ class _FilterSheetState extends State<_FilterSheet> {
                 f.types = t.isEmpty ? null : t;
               });
             }),
-            _title('Category'),
+            _label('Category'),
             _chips(kCategories.entries, (k) => f.category == k, (k) => setState(() => f.category = f.category == k ? null : k)),
-            _title('Style'),
+            _label('Style'),
             _chips(kStyles.entries, (k) => f.style == k, (k) => setState(() => f.style = f.style == k ? null : k)),
-            _title('Occasion'),
+            _label('Occasion', hint: 'Pick all that fit'),
             _chips(kOccasions.entries, (k) => f.occasions.contains(k), (k) => _toggle(f.occasions, k)),
-            _title('Size'),
+            _label('Size', hint: 'Pick all that fit'),
             _chips([for (final s in kAllSizes) MapEntry(s, s)], (k) => f.sizes.contains(k), (k) => _toggle(f.sizes, k)),
-            _title('Colour'),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final s in kSwatches)
-                GestureDetector(
-                  onTap: () => _toggle(f.colours, s.name),
-                  child: Tooltip(
-                    message: s.name,
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: s.color,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: f.colours.contains(s.name) ? V.maroon : V.chipBorder,
-                            width: f.colours.contains(s.name) ? 2.5 : 1),
-                      ),
-                      child: f.colours.contains(s.name)
-                          ? Icon(Icons.check, size: 16, color: s.color.computeLuminance() > 0.6 ? V.maroon : Colors.white)
-                          : null,
-                    ),
-                  ),
-                ),
-            ]),
-            _title('Condition'),
+            _label('Colour'),
+            _colourBox(),
+            _label('Condition'),
             _chips(kConditions.entries, (k) => f.conditions.contains(k), (k) => _toggle(f.conditions, k)),
-            _title('City'),
+            _label('City'),
             _chips([for (final c in kCities) MapEntry(c, c)], (k) => f.cities.contains(k), (k) => _toggle(f.cities, k)),
-            _title('Brand'),
+            _label('Brand', hint: 'Type a brand and tap add'),
             Row(children: [
-              Expanded(child: VField(controller: _brand, hint: 'Type a brand and tap add', height: 46,
-                  onSubmitted: (_) => _addBrand())),
+              Expanded(child: VField(controller: _brand, hint: 'e.g. Khaadi', height: 46, onSubmitted: (_) => _addBrand())),
               const SizedBox(width: 8),
               TextLink('ADD', onTap: _addBrand),
             ]),
             if (f.brands.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final b in f.brands) VChip('${cap(b)}  ✕', selected: true, onTap: () => setState(() => f.brands.remove(b))),
+                child: _hRow([
+                  for (final b in f.brands)
+                    VChip('${cap(b)}  ✕', compact: true, selected: true, onTap: () => setState(() => f.brands.remove(b))),
                 ]),
               ),
-            _title('Price (Rs)'),
+            _label('Price (Rs)'),
             Row(children: [
               Expanded(child: VField(controller: _min, hint: 'Min', keyboard: TextInputType.number, height: 46)),
               const SizedBox(width: 12),
               Expanded(child: VField(controller: _max, hint: 'Max', keyboard: TextInputType.number, height: 46)),
             ]),
-            _title('Available on dates'),
+            _label('Available on dates'),
             Row(children: [
               Expanded(
-                child: GestureDetector(
+                child: _box(
+                  leading: const Icon(Icons.calendar_today_outlined, size: 20, color: V.maroon),
+                  text: hasDates ? '${dMon(f.from!)} - ${dMon(f.to!)}' : 'Any dates',
+                  active: hasDates,
                   onTap: _pickDates,
-                  child: Container(
-                    height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(14)),
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      (f.from != null && f.to != null) ? '${dMon(f.from!)} - ${dMon(f.to!)}' : 'Any dates',
-                      style: ts(12.5, w: (f.from != null) ? FontWeight.w500 : FontWeight.w300, color: (f.from != null) ? V.ink : V.muted),
-                    ),
-                  ),
                 ),
               ),
-              if (f.from != null) TextLink('CLEAR', color: V.muted, onTap: () => setState(() {
-                    f.from = null;
-                    f.to = null;
-                  })),
+              if (f.from != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: TextLink('CLEAR', color: V.muted, onTap: () => setState(() {
+                        f.from = null;
+                        f.to = null;
+                      })),
+                ),
             ]),
           ]),
         ),

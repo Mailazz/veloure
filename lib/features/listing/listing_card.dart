@@ -164,3 +164,60 @@ class GridSkeleton extends StatelessWidget {
         ),
       );
 }
+
+
+/// Explore: Instagram jaisa, sirf photo. Koi price/brand/title/heart nahi. Tap karo to poori detail khulti hai.
+class ExploreTile extends StatelessWidget {
+  final Listing l;
+  const ExploreTile(this.l, {super.key});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => context.push('/listing/${l.id}'),
+        child: Stack(fit: StackFit.expand, children: [
+          NetImage(l.coverUrl),
+          if (l.video != null)
+            const Positioned(
+              right: 6,
+              top: 6,
+              child: Icon(VI.play, size: 18, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 6)]),
+            )
+          else if (l.photos.length > 1)
+            const Positioned(
+              right: 6,
+              top: 6,
+              child: Icon(VI.image, size: 17, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 6)]),
+            ),
+        ]),
+      );
+}
+
+class SliverExploreGrid extends StatelessWidget {
+  final List<Listing> items;
+  const SliverExploreGrid(this.items, {super.key});
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, mainAxisSpacing: 2, crossAxisSpacing: 2, childAspectRatio: 0.78),
+          delegate: SliverChildBuilderDelegate((c, i) => ExploreTile(items[i]), childCount: items.length),
+        ),
+      );
+}
+
+class ExploreSkeleton extends StatelessWidget {
+  const ExploreSkeleton({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 2,
+          crossAxisSpacing: 2,
+          childAspectRatio: 0.78,
+          children: List.generate(9, (_) => const Skeleton(radius: 0, width: double.infinity)),
+        ),
+      );
+}
