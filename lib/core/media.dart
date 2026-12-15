@@ -17,8 +17,8 @@ String _ext(String name, String fallback) {
 
 final _picker = ImagePicker();
 
-Future<Picked?> pickImage(ImageSource src, {double maxWidth = 1280}) async {
-  final f = await _picker.pickImage(source: src, maxWidth: maxWidth, imageQuality: 72);
+Future<Picked?> pickImage(ImageSource src, {double maxWidth = 1280, CameraDevice cam = CameraDevice.rear}) async {
+  final f = await _picker.pickImage(source: src, maxWidth: maxWidth, imageQuality: 72, preferredCameraDevice: cam);
   if (f == null) return null;
   return Picked(await f.readAsBytes(), _ext(f.name, 'jpg'));
 }
@@ -38,8 +38,8 @@ Future<List<Picked>> pickImages({double maxWidth = 1280, int limit = 8}) async {
   return out;
 }
 
-Future<Picked?> pickVideo(ImageSource src) async {
-  final f = await _picker.pickVideo(source: src, maxDuration: const Duration(seconds: 20));
+Future<Picked?> pickVideo(ImageSource src, {CameraDevice cam = CameraDevice.rear}) async {
+  final f = await _picker.pickVideo(source: src, maxDuration: const Duration(seconds: 20), preferredCameraDevice: cam);
   if (f == null) return null;
   final size = await f.length();
   if (size > 15 * 1024 * 1024) throw Exception('Video is too large (max 15 MB). Record a shorter clip.');

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../core/icons.dart';
 import '../../core/location.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/media.dart';
+import '../../core/webcam_stub.dart' if (dart.library.html) '../../core/webcam_web.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models.dart';
@@ -282,12 +284,20 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     if (src == null) return;
     try {
       List<Picked> picks;
-      if (src == ImageSource.camera) {
-        final p = await pickImage(ImageSource.camera);
-        picks = p == null ? [] : [p];
-      } else {
+      if (src == 'gallery') {
         picks = await pickImages(limit: left);
         if (picks.length > left) picks = picks.sublist(0, left);
+      } else {
+        final front = src == 'front';
+        Picked? p;
+        if (kIsWeb) {
+          // Mac/PC Chrome: webcam se photo
+          p = await captureFromWebcam(context, front: front);
+        } else {
+          // Phone: asli camera (front ya back)
+          p = await pickImage(ImageSource.camera, cam: front ? CameraDevice.front : CameraDevice.rear);
+        }
+        picks = p == null ? [] : [p];
       }
       for (final p in picks) {
         _upload(_Up(p, false));
@@ -305,14 +315,25 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     final src = await _chooseSource(video: true);
     if (src == null) return;
     try {
-      final p = await pickVideo(src);
+      Picked? p;
+      if (src == 'gallery') {
+        p = await pickVideo(ImageSource.gallery);
+      } else {
+        final front = src == 'front';
+        if (kIsWeb) {
+          p = await captureFromWebcam(context, video: true, front: front);
+        } else {
+          p = await pickVideo(ImageSource.camera, cam: front ? CameraDevice.front : CameraDevice.rear);
+        }
+      }
       if (p != null) _upload(_Up(p, true));
     } catch (e) {
       if (mounted) toast(context, friendlyError(e), error: true);
     }
   }
 
-  Future<ImageSource?> _chooseSource({bool video = false}) => showModalBottomSheet<ImageSource>(
+  /// 'back' (camera, pehle back camera; switch camera ke andar) | 'gallery'
+  Future<String?> _chooseSource({bool video = false}) => showModalBottomSheet<String>(
         context: context,
         builder: (c) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -320,11 +341,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
             ListTile(
                 leading: const Icon(VI.camera, color: V.maroon),
                 title: Text(video ? 'Record a video' : 'Take a photo', style: ts(13.5)),
-                onTap: () => Navigator.pop(c, ImageSource.camera)),
+                onTap: () => Navigator.pop(c, 'back')),
             ListTile(
                 leading: const Icon(VI.image, color: V.maroon),
                 title: Text('Choose from gallery', style: ts(13.5)),
-                onTap: () => Navigator.pop(c, ImageSource.gallery)),
+                onTap: () => Navigator.pop(c, 'gallery')),
             const SizedBox(height: 8),
           ]),
         ),
@@ -503,7 +524,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         if ((p.city ?? '').isNotEmpty) _city.text = p.city!;
         if ((p.area ?? '').isNotEmpty) _area.text = p.area!;
         final parts = [p.street, p.area, p.city].where((x) => (x ?? '').isNotEmpty).join(', ');
-        _pickup.text = '${parts.isEmpty ? 'Near my location' : parts}\nMap: ${p.mapsLink}';
+        _pickup.text = parts.isEmpty ? 'Near my location' : parts;
         _pickupDirty = true;
       });
       _dirty();
