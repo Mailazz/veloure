@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,3 +43,16 @@ jobs:
         with:
           name: veloure-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      # Seedha download link (WhatsApp ki jagah): har build ke baad yahan nayi APK aati hai
+      - name: Copy APK with a simple name
+        run: cp build/app/outputs/flutter-apk/app-release.apk veloure.apk
+
+      - name: Publish APK download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Veloure latest APK
+          body: "Latest Veloure build. Download veloure.apk, open it and tap Install."
+          files: veloure.apk
+          make_latest: true
