@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
@@ -7,6 +8,7 @@ import '../../core/widgets/common.dart';
 import '../../core/auth_state.dart';
 import '../../data/repos.dart';
 import 'auth_scaffold.dart';
+import 'signup_screen.dart' show passwordProblem;
 
 class ForgotScreen extends StatefulWidget {
   const ForgotScreen({super.key});
@@ -89,7 +91,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
             VField(
               controller: _email,
               hint: 'Email',
-              prefix: const Icon(VI.mail, size: 20, color: V.muted),
+              prefix: Icon(VI.mail, size: 20, color: V.muted),
               keyboard: TextInputType.emailAddress,
               action: TextInputAction.done,
               onSubmitted: (_) => _send(),
@@ -105,7 +107,9 @@ class _ForgotScreenState extends State<ForgotScreen> {
             VField(
               controller: _code,
               hint: '6-digit code',
-              prefix: const Icon(VI.lock, size: 20, color: V.muted),
+              maxLength: 10,
+              formatters: [FilteringTextInputFormatter.digitsOnly],
+              prefix: Icon(VI.lock, size: 20, color: V.muted),
               keyboard: TextInputType.number,
               action: TextInputAction.done,
               onSubmitted: (_) => _verify(),
@@ -146,8 +150,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   Future<void> _save() async {
-    if (_pw.text.length < 6) {
-      setState(() => _err = 'Password must be at least 6 characters.');
+    final pwErr = passwordProblem(_pw.text);
+    if (pwErr != null) {
+      setState(() => _err = pwErr);
       return;
     }
     setState(() {
@@ -178,9 +183,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         children: [
           VField(
             controller: _pw,
-            hint: 'New password (min 6)',
+            hint: 'New password (min 8, letters + numbers)',
             obscure: !_show,
-            prefix: const Icon(VI.lock, size: 20, color: V.muted),
+            prefix: Icon(VI.lock, size: 20, color: V.muted),
             suffix: GestureDetector(
               onTap: () => setState(() => _show = !_show),
               child: Icon(_show ? VI.eyeOff : VI.eye, size: 20, color: V.muted),

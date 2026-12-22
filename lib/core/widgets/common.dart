@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme.dart';
 import '../icons.dart';
 
@@ -8,7 +9,7 @@ void toast(BuildContext context, String msg, {bool error = false}) {
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
     content: Text(msg, style: ts(12, color: Colors.white, w: FontWeight.w400)),
-    backgroundColor: error ? const Color(0xFF8A1D2F) : V.maroon,
+    backgroundColor: error ? const Color(0xFF8A1D2F) : V.brand,
     behavior: SnackBarBehavior.floating,
     margin: const EdgeInsets.fromLTRB(20, 0, 20, 110),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -59,11 +60,11 @@ class PillButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(height / 2),
           boxShadow: outline
               ? null
-              : [BoxShadow(color: V.maroon.withOpacity(0.25), blurRadius: 18, offset: const Offset(0, 8))],
+              : [BoxShadow(color: V.brand.withOpacity(0.25), blurRadius: 18, offset: const Offset(0, 8))],
         ),
         child: Material(
-          color: outline ? Colors.white : V.maroon,
-          shape: StadiumBorder(side: outline ? const BorderSide(color: V.maroon, width: 1) : BorderSide.none),
+          color: outline ? V.bg : V.brand,
+          shape: StadiumBorder(side: outline ? BorderSide(color: V.maroon, width: 1) : BorderSide.none),
           child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: disabled ? null : onPressed,
@@ -86,14 +87,14 @@ class PillButton extends StatelessWidget {
 class TextLink extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  final Color color;
-  const TextLink(this.label, {super.key, this.onTap, this.color = V.maroon});
+  final Color? color;
+  const TextLink(this.label, {super.key, this.onTap, this.color});
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          child: Text(label, style: ts(11, w: FontWeight.w600, ls: 2, color: color)),
+          child: Text(label, style: ts(11, w: FontWeight.w600, ls: 2, color: color ?? V.maroon)),
         ),
       );
 }
@@ -119,6 +120,9 @@ class VField extends StatelessWidget {
   final FocusNode? focusNode;
   final TextCapitalization caps;
   final String? prefixText;
+
+  /// Kya type ho sakta hai, jaise sirf digits (FilteringTextInputFormatter.digitsOnly).
+  final List<TextInputFormatter>? formatters;
   const VField(
       {super.key,
       this.controller,
@@ -140,7 +144,8 @@ class VField extends StatelessWidget {
       this.onTap,
       this.focusNode,
       this.caps = TextCapitalization.none,
-      this.prefixText});
+      this.prefixText,
+      this.formatters});
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +176,7 @@ class VField extends StatelessWidget {
                   onTap: onTap,
                   focusNode: focusNode,
                   textCapitalization: caps,
+                  inputFormatters: formatters,
                   style: ts(13, w: FontWeight.w400),
                   decoration: InputDecoration(
                     hintText: hint,
@@ -213,9 +219,9 @@ class VChip extends StatelessWidget {
           duration: const Duration(milliseconds: 140),
           padding: EdgeInsets.symmetric(horizontal: compact ? 13 : 16, vertical: compact ? 7 : 9),
           decoration: BoxDecoration(
-            color: selected ? V.maroon : Colors.white,
+            color: selected ? V.brand : V.bg,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: selected ? V.maroon : V.chipBorder),
+            border: Border.all(color: selected ? V.brand : V.chipBorder),
           ),
           child: Text(label,
               style: ts(compact ? 11 : 11.5, w: FontWeight.w500, color: selected ? Colors.white : V.ink)),
@@ -255,7 +261,7 @@ class ScreenTitle extends StatelessWidget {
             if (back)
               IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(VI.back, color: V.maroon, size: 24))
+                  icon: Icon(VI.back, color: V.maroon, size: 24))
             else
               const SizedBox(width: 12),
             Expanded(
@@ -342,7 +348,9 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: Color.lerp(const Color(0xFFF3EDEF), const Color(0xFFE9DEE2), _c.value),
+            color: V.dark
+                ? Color.lerp(const Color(0xFF221B1E), const Color(0xFF2E2529), _c.value)
+                : Color.lerp(const Color(0xFFF3EDEF), const Color(0xFFE9DEE2), _c.value),
             borderRadius: BorderRadius.circular(widget.radius),
           ),
         ),
@@ -377,7 +385,7 @@ class Avatar extends StatelessWidget {
   Widget _fallback(String initials) => Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(color: Color(0xFFF1DDE3), shape: BoxShape.circle),
+        decoration: BoxDecoration(color: V.overlay, shape: BoxShape.circle),
         alignment: Alignment.center,
         child: Text(initials, style: ts(size * 0.34, w: FontWeight.w500, color: V.maroon)),
       );
@@ -392,7 +400,7 @@ class NetImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null || url!.isEmpty) {
-      return Container(width: width, height: height, color: V.pinkCard, child: const Icon(VI.image, color: V.chipBorder));
+      return Container(width: width, height: height, color: V.pinkCard, child: Icon(VI.image, color: V.chipBorder));
     }
     return CachedNetworkImage(
       imageUrl: url!,
@@ -401,7 +409,7 @@ class NetImage extends StatelessWidget {
       height: height,
       fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (_, __) => Container(color: V.pinkCard),
-      errorWidget: (_, __, ___) => Container(color: V.pinkCard, child: const Icon(VI.image, color: V.chipBorder)),
+      errorWidget: (_, __, ___) => Container(color: V.pinkCard, child: Icon(VI.image, color: V.chipBorder)),
     );
   }
 }
@@ -429,8 +437,97 @@ class CountBadge extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 20),
           height: 20,
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(color: V.maroon, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: V.brand, borderRadius: BorderRadius.circular(10)),
           alignment: Alignment.center,
           child: Text(count > 99 ? '99+' : '$count', style: ts(10.5, w: FontWeight.w600, color: Colors.white)),
         );
+}
+
+
+// ---------------- Paise wale fields ----------------
+
+/// Sirf digits likhne deta hai aur saath saath comma lagata hai: 3000 -> 3,000.
+/// Letters, minus, point sab rok deta hai. maxDigits = 7 matlab Rs 9,999,999 tak.
+class ThousandsFormatter extends TextInputFormatter {
+  final int maxDigits;
+  const ThousandsFormatter({this.maxDigits = 7});
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    // Cursor se pehle kitne digits the (taake beech me likhne par cursor na bhage)
+    final cut = newValue.selection.end.clamp(0, newValue.text.length);
+    var before = newValue.text.substring(0, cut).replaceAll(RegExp(r'[^0-9]'), '').length;
+    // Shuru ke zero hatao (0500 -> 500)
+    final lead = digits.length - digits.replaceFirst(RegExp(r'^0+'), '').length;
+    if (lead > 0) {
+      digits = digits.substring(lead);
+      before = (before - lead).clamp(0, digits.length);
+    }
+    if (digits.length > maxDigits) return oldValue; // had se zyada: purana hi rehne do
+    final text = formatThousands(digits);
+    var pos = 0, seen = 0;
+    while (pos < text.length && seen < before) {
+      if (text[pos] != ',') seen++;
+      pos++;
+    }
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: pos));
+  }
+}
+
+/// "3000" -> "3,000"
+String formatThousands(String digits) {
+  final b = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) b.write(',');
+    b.write(digits[i]);
+  }
+  return b.toString();
+}
+
+/// "3,000" -> 3000. Khali ya ghalat ho to null.
+int? parseMoney(String text) {
+  final d = text.replaceAll(RegExp(r'[^0-9]'), '');
+  return d.isEmpty ? null : int.tryParse(d);
+}
+
+/// Edit karte waqt purani value comma ke saath dikhane ke liye.
+String moneyText(num? v) => v == null ? '' : formatThousands(v.round().toString());
+
+/// Rupay wala field: hamesha "Rs" aage (khali field me bhi), sirf digits, comma khud lagta hai,
+/// aur chahein to peeche "/ day" jaisa label.
+class MoneyField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final String? unit;
+  final ValueChanged<String>? onChanged;
+  final String? error;
+  final double? height;
+  final int maxDigits;
+  const MoneyField(
+      {super.key,
+      required this.controller,
+      required this.hint,
+      this.unit,
+      this.onChanged,
+      this.error,
+      this.height,
+      this.maxDigits = 7});
+
+  @override
+  Widget build(BuildContext context) => VField(
+        controller: controller,
+        hint: hint,
+        height: height,
+        error: error,
+        keyboard: TextInputType.number,
+        formatters: [ThousandsFormatter(maxDigits: maxDigits)],
+        onChanged: onChanged,
+        prefix: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('Rs', style: ts(13, w: FontWeight.w600, color: V.maroon)),
+          const SizedBox(width: 10),
+          Container(width: 1, height: 18, color: V.chipBorder),
+        ]),
+        suffix: unit == null ? null : Text(unit!, style: ts(12, w: FontWeight.w400, color: V.muted)),
+      );
 }

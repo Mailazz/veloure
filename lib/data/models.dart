@@ -193,7 +193,12 @@ class Listing {
     return null;
   }
 
-  String? get coverUrl => photos.isEmpty ? null : photos.first.url;
+  /// v16: cards / grid / chat ke liye cover ki ~300px thumbnail (pehli photo = cover).
+  /// Purani listings jin ki thumbnail nahi bani, unke liye full photo.
+  String? get coverUrl => photos.isEmpty ? null : (photos.first.thumbUrl ?? photos.first.url);
+
+  /// Full size cover (1280px), jahan badi photo chahiye
+  String? get coverFullUrl => photos.isEmpty ? null : photos.first.url;
 
   String get modeLabel {
     if (isForRent && isForSale) return 'RENT · SALE';

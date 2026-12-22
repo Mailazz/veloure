@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 String money(num? v) {
   if (v == null) return 'Rs 0';
   final s = v.round().toString();
@@ -72,6 +74,32 @@ String conditionLabel(String? c) {
 }
 
 String friendlyError(Object e) {
+  // Supabase errors ka poora message lo (pehle regex comma par message kaat deta tha)
+  if (e is PostgrestException) {
+    final m = e.message;
+    if (m.contains('exclusion') || m.contains('rent_no_overlap')) return 'These dates are already booked.';
+    if (m.contains('row-level security') || m.contains('permission denied')) return 'Not allowed.';
+    return m;
+  }
+  if (e is AuthException) {
+    final m = e.message.toLowerCase();
+    if (m.contains('rate limit') || m.contains('seconds') || e.statusCode == '429') {
+      return 'Too many tries. Please wait a minute and try again.';
+    }
+    if (m.contains('expired') || (m.contains('invalid') && m.contains('token'))) {
+      return 'That code is wrong or expired. Send a new code and try again.';
+    }
+    if (m.contains('phone') && (m.contains('provider') || m.contains('unsupported'))) {
+      return 'Phone verification is not switched on yet.';
+    }
+    return e.message;
+  }
+  if (e is StorageException) {
+    final m = e.message.toLowerCase();
+    if (m.contains('mime') || m.contains('type')) return 'This file type is not allowed. Use a photo or a video.';
+    if (m.contains('size') || m.contains('large')) return 'This file is too large.';
+    return e.message;
+  }
   final s = e.toString();
   final m = RegExp(r'message: ([^,}]+)').firstMatch(s);
   if (m != null) return m.group(1)!.trim();

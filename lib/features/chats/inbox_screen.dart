@@ -147,7 +147,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
       child: Column(children: [
         ScreenTitle('Chats', back: false, actions: [
           PopupMenuButton<String>(
-            icon: const Icon(VI.more, color: V.maroon),
+            icon: Icon(VI.more, color: V.maroon),
             onSelected: (v) {
               if (v == 'blocked') context.push('/blocked');
             },
@@ -170,10 +170,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
               fillColor: V.fill,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 13),
-              prefixIcon: const Icon(VI.search, size: 20, color: V.muted),
+              prefixIcon: Icon(VI.search, size: 20, color: V.muted),
               suffixIcon: _q.text.isEmpty
                   ? null
-                  : IconButton(icon: const Icon(VI.close, size: 18, color: V.muted), onPressed: _clearSearch),
+                  : IconButton(icon: Icon(VI.close, size: 18, color: V.muted), onPressed: _clearSearch),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -241,7 +241,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
           child: Row(children: [
             Text('PEOPLE', style: ts(10, w: FontWeight.w600, ls: 2, color: V.maroon)),
             if (_searching)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 10),
                 child: SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: V.maroon)),
               ),
@@ -291,7 +291,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
                 Flexible(
                     child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w500))),
                 if (verified)
-                  const Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.verified, size: 14, color: V.maroon)),
+                  Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.verified, size: 14, color: V.maroon)),
               ]),
               Text('@${p['username']}', style: ts(11, w: FontWeight.w300, color: V.muted)),
             ]),
@@ -333,7 +333,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
                   )
                 else
                   const Spacer(),
-                if (c.muted) const Icon(VI.bellOff, size: 14, color: V.muted),
+                if (c.muted) Icon(VI.bellOff, size: 14, color: V.muted),
               ]),
               if ((c.listingTitle ?? '').isNotEmpty)
                 Padding(
@@ -370,7 +370,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
                   margin: const EdgeInsets.only(top: 8),
                   width: 10,
                   height: 10,
-                  decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle)),
+                  decoration: BoxDecoration(color: V.maroon, shape: BoxShape.circle)),
           ]),
         ]),
       ),
@@ -383,7 +383,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with SingleTickerProv
           padding: const EdgeInsets.only(left: 24),
           child: Icon(c.archived ? Icons.unarchive_outlined : Icons.archive_outlined, color: V.maroon)),
       secondaryBackground: Container(
-          color: V.maroon,
+          color: V.brand,
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 24),
           child: const Icon(VI.trash, color: Colors.white)),

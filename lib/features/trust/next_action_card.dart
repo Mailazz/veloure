@@ -67,7 +67,7 @@ class NextActionCard extends ConsumerWidget {
             onTap: () => context.push(route),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: V.maroon, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: V.brand, borderRadius: BorderRadius.circular(20)),
               child: Text(cta, style: ts(10, w: FontWeight.w600, ls: 1.4, color: Colors.white)),
             ),
           ),
@@ -83,7 +83,7 @@ class OfflineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        color: V.ink,
+        color: V.dark ? const Color(0xFF3A2F33) : V.ink,
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(VI.warning, size: 14, color: Colors.white),

@@ -14,7 +14,7 @@ class AuthScaffold extends StatelessWidget {
     final h = MediaQuery.of(context).size.height;
     final heroH = (h * 0.36).clamp(230.0, 360.0);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: V.bg,
       resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -46,8 +46,8 @@ class AuthScaffold extends StatelessWidget {
                     bottom: 0,
                     child: Container(
                       height: 30,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration: BoxDecoration(
+                        color: V.bg,
                         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                       ),
                     ),
@@ -57,9 +57,9 @@ class AuthScaffold extends StatelessWidget {
                       top: MediaQuery.of(context).padding.top + 4,
                       left: 8,
                       child: IconButton(
-                        style: IconButton.styleFrom(backgroundColor: Colors.white.withOpacity(0.85)),
+                        style: IconButton.styleFrom(backgroundColor: V.bg.withOpacity(0.85)),
                         onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: V.maroon),
+                        icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: V.maroon),
                       ),
                     ),
                   Positioned(
@@ -106,12 +106,12 @@ class OrDivider extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 18),
         child: Row(children: [
-          const Expanded(child: Divider(color: V.divider)),
+          Expanded(child: Divider(color: V.divider)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Text('OR', style: ts(10, w: FontWeight.w500, ls: 3, color: V.muted)),
           ),
-          const Expanded(child: Divider(color: V.divider)),
+          Expanded(child: Divider(color: V.divider)),
         ]),
       );
 }

@@ -6,7 +6,6 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models.dart';
-import '../../data/providers.dart';
 import '../../data/repos.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -112,7 +111,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : items == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : items.isEmpty
                         ? const EmptyState('No notifications yet.', icon: VI.bell)
                         : RefreshIndicator(
@@ -120,13 +119,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             onRefresh: _load,
                             child: ListView.separated(
                               itemCount: items.length,
-                              separatorBuilder: (_, __) => const Divider(height: 1, color: V.divider, indent: 20, endIndent: 20),
+                              separatorBuilder: (_, __) => Divider(height: 1, color: V.divider, indent: 20, endIndent: 20),
                               itemBuilder: (c, i) {
                                 final n = items[i];
                                 return Dismissible(
                                   key: ValueKey(n.id),
                                   direction: DismissDirection.endToStart,
-                                  background: Container(color: V.maroon, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 24), child: const Icon(VI.trash, color: Colors.white)),
+                                  background: Container(color: V.brand, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 24), child: const Icon(VI.trash, color: Colors.white)),
                                   onDismissed: (_) {
                                     _repo.delete(n.id);
                                     setState(() => _items = _items!.where((x) => x.id != n.id).toList());
@@ -134,13 +133,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                   child: InkWell(
                                     onTap: () => _open(n),
                                     child: Container(
-                                      color: n.unread ? V.pinkCard : Colors.white,
+                                      color: n.unread ? V.pinkCard : V.bg,
                                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                         Container(
                                           width: 40,
                                           height: 40,
-                                          decoration: BoxDecoration(color: n.unread ? Colors.white : V.fill, shape: BoxShape.circle),
+                                          decoration: BoxDecoration(color: n.unread ? V.bg : V.fill, shape: BoxShape.circle),
                                           child: Icon(_icon(n.type), size: 20, color: V.maroon),
                                         ),
                                         const SizedBox(width: 14),
@@ -157,7 +156,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                           ]),
                                         ),
                                         if (n.unread)
-                                          Container(margin: const EdgeInsets.only(top: 6), width: 9, height: 9, decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle)),
+                                          Container(margin: const EdgeInsets.only(top: 6), width: 9, height: 9, decoration: BoxDecoration(color: V.maroon, shape: BoxShape.circle)),
                                       ]),
                                     ),
                                   ),

@@ -6,7 +6,6 @@ import '../../core/theme.dart';
 import '../../data/providers.dart';
 import '../../data/v4.dart';
 import '../../data/repos.dart';
-import '../../core/widgets/common.dart';
 import '../trust/next_action_card.dart';
 
 /// Floating pill bar: Home, Search, + (maroon), Chats, Profile. Labels nahi.
@@ -48,7 +47,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       decoration: BoxDecoration(
                           color: V.maroon,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5)),
+                          border: Border.all(color: V.bg, width: 1.5)),
                     ),
                   ),
               ]),
@@ -87,10 +86,10 @@ class _AppShellState extends ConsumerState<AppShell> {
           child: Container(
             height: 62,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: V.bg,
               borderRadius: BorderRadius.circular(31),
               boxShadow: [
-                BoxShadow(color: V.maroon.withOpacity(0.14), blurRadius: 24, offset: const Offset(0, 8)),
+                BoxShadow(color: V.brand.withOpacity(0.14), blurRadius: 24, offset: const Offset(0, 8)),
                 BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6, offset: const Offset(0, 1)),
               ],
             ),
@@ -106,9 +105,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                         width: 46,
                         height: 46,
                         decoration: BoxDecoration(
-                          color: V.maroon,
+                          color: V.brand,
                           shape: BoxShape.circle,
-                          boxShadow: [BoxShadow(color: V.maroon.withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 5))],
+                          boxShadow: [BoxShadow(color: V.brand.withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 5))],
                         ),
                         child: const Icon(VI.plus, color: Colors.white, size: 24),
                       ),

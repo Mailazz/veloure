@@ -47,7 +47,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : items == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : items.isEmpty
                         ? const EmptyState('No reviews yet.', icon: VI.star)
                         : RefreshIndicator(

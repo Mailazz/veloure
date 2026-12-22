@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,8 +7,8 @@ import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/safety.dart';
 import '../../data/models.dart';
-import '../../data/providers.dart';
 import '../../data/repos.dart';
 
 const _cats = {
@@ -67,20 +68,85 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (ok) await AuthRepo().signOut();
   }
 
+  /// Password ya code mangne wala chhota dialog (app ke baqi dialogs jaisa)
+  Future<String?> _ask({required String title, required String message, required String hint, bool secret = false}) {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(title, style: ts(15, w: FontWeight.w600)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(message, style: ts(12.5, w: FontWeight.w300, h: 1.5)),
+          const SizedBox(height: 14),
+          VField(
+            controller: c,
+            hint: hint,
+            obscure: secret,
+            keyboard: secret ? TextInputType.visiblePassword : TextInputType.number,
+            formatters: secret ? null : [FilteringTextInputFormatter.digitsOnly],
+            prefix: Icon(VI.lock, size: 20, color: V.muted),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d),
+              child: Text('CANCEL', style: ts(11, w: FontWeight.w600, color: V.muted, ls: 1.5))),
+          TextButton(
+              onPressed: () => Navigator.pop(d, c.text),
+              child: Text('DELETE', style: ts(11, w: FontWeight.w600, color: V.maroon, ls: 1.5))),
+        ],
+      ),
+    );
+  }
+
+  /// Delete se pehle pehchan: password wale account se password, Google/Facebook wale se email code.
+  /// Password server par check hota hai (app ko bypass karke bhi delete nahi ho sakta).
   Future<void> _delete() async {
     final ok = await confirmDialog(context,
         title: 'Delete account?',
         message: 'Your profile, listings, chats and reviews will be deleted permanently. This cannot be undone.',
         yes: 'DELETE');
-    if (!ok) return;
+    if (!ok || !mounted) return;
+    final repo = AuthRepo();
     try {
-      await AuthRepo().deleteAccount();
+      String? password;
+      if (repo.hasPassword) {
+        password = await _ask(
+            title: 'Enter your password',
+            message: 'To keep your account safe, enter your password to confirm.',
+            hint: 'Password',
+            secret: true);
+        if (password == null || password.isEmpty) return;
+      } else {
+        await repo.sendDeleteCode();
+        if (!mounted) return;
+        final code = await _ask(
+            title: 'Enter the code',
+            message: 'We sent a 6-digit code to ${repo.myEmail}. (Check Spam too.)',
+            hint: '6-digit code');
+        if (code == null || code.trim().isEmpty) return;
+        await repo.verifyDeleteCode(code);
+      }
+      final r = await repo.deleteAccount(password: password);
+      if (!mounted) return;
+      switch (r) {
+        case 'deleted':
+          break; // logout ho gaya, router login par le jayega
+        case 'wrong_password':
+          toast(context, 'Wrong password. Your account was not deleted.', error: true);
+        case 'too_many':
+          toast(context, 'Too many wrong tries. Please try again in an hour.', error: true);
+        case 'need_code':
+          toast(context, 'Please confirm with the email code first.', error: true);
+        default:
+          toast(context, 'Could not delete your account. Please try again.', error: true);
+      }
     } catch (e) {
       if (mounted) toast(context, friendlyError(e), error: true);
     }
   }
 
-  Widget _row(IconData i, String t, VoidCallback tap, {Color color = V.ink}) => InkWell(
+  Widget _row(IconData i, String t, VoidCallback tap, {Color? color}) => InkWell(
         onTap: tap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
@@ -88,7 +154,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Icon(i, size: 22, color: V.maroon),
             const SizedBox(width: 16),
             Expanded(child: Text(t, style: ts(13.5, color: color))),
-            const Icon(VI.forward, size: 16, color: V.muted),
+            Icon(VI.forward, size: 16, color: V.muted),
           ]),
         ),
       );
@@ -98,18 +164,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
-          const ScreenTitle('Settings'),
+          // Upar daayein chand/suraj: Dark <-> Light
+          const ScreenTitle('Settings', actions: [ThemeToggleButton()]),
           Expanded(
             child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
               const Heading('Notifications'),
               if (!_loaded)
-                const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: V.maroon)))
+                Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: V.maroon)))
               else
                 for (final e in _cats.entries)
                   SwitchListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                     activeColor: Colors.white,
-                    activeTrackColor: V.maroon,
+                    activeTrackColor: V.brand,
                     title: Text(e.value, style: ts(13.5)),
                     value: _on(e.key),
                     onChanged: (v) => _toggle(e.key, v),
@@ -118,8 +185,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _row(VI.bell, 'Saved alerts', () => context.push('/alerts')),
               const Heading('Safety'),
               _row(VI.block, 'Blocked users', () => context.push('/blocked')),
+              _row(VI.info, 'Contact support', () => emailSupport(context)),
               const Heading('About'),
-              _row(VI.list, 'Terms of use', () => launchUrl(Uri.parse('https://mailazz.github.io/veloure/terms.html'), mode: LaunchMode.externalApplication)),
+              // App ke andar wale terms (inmein "Veloure sirf platform hai" wali nayi shartein hain)
+              _row(VI.list, 'Terms of use', () => context.push('/legal/terms')),
               _row(VI.shield, 'Privacy policy', () => launchUrl(Uri.parse('https://mailazz.github.io/veloure/privacy.html'), mode: LaunchMode.externalApplication)),
               const Heading('Account'),
               _row(VI.trash, 'Delete account', _delete, color: V.maroon),
@@ -175,7 +244,7 @@ class _BlockedScreenState extends State<BlockedScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : items == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : items.isEmpty
                         ? const EmptyState('You have not blocked anyone.', icon: VI.block)
                         : ListView(children: [
@@ -210,12 +279,15 @@ class LegalScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final terms = kind == 'terms';
     final text = terms
-        ? 'These are placeholder terms for the Veloure student project.\n\n'
-            '1. Veloure connects people who want to rent, buy or sell dresses and accessories.\n'
-            '2. Veloure does not process payments, hold deposits or deliver items. Users agree on price, deposit and handover directly with each other.\n'
-            '3. Be honest in your listings and respectful in chats. Fake listings, scams, harassment and spam can lead to removal of content or your account.\n'
-            '4. You are responsible for the items you list and for any agreement you make with another user.\n\n'
-            'Replace this text with your final terms before public launch.'
+        ? 'Terms of use (Veloure)\n\n'
+            '1. Veloure is only a platform. It helps people find each other to rent, buy or sell dresses and accessories. Veloure does not own, check, store or deliver any item.\n\n'
+            '2. Every deal is between the users only. Price, rent, security deposit, payment, handover and return are agreed and done directly between the two users. Veloure does not take, hold or send any money and is not a party to any deal.\n\n'
+            '3. Veloure is not responsible for any loss, damage, late return, non-payment, fraud, injury or dispute that comes from a deal or a meeting between users. You use the app and make deals at your own risk.\n\n'
+            '4. The rental agreement, condition photos and chat in the app are only a record that the two users create for themselves. Veloure may look at them when you report a problem, but Veloure does not guarantee any outcome.\n\n'
+            '5. You must be honest. Fake listings, stolen photos, scams, asking for advance payment, harassment and spam can lead to removal of content and blocking of your account.\n\n'
+            '6. You are responsible for the items you list, for having the right to rent or sell them, and for the photos you upload.\n\n'
+            '7. The Verified badge only means an admin looked at an ID card and a selfie. It is not a guarantee about a person.\n\n'
+            '8. Veloure may change these terms. If you keep using the app after a change, you accept the new terms.'
         : 'This is a placeholder privacy policy for the Veloure student project.\n\n'
             '1. We store your email, username, profile details, listings, messages and reviews to run the app.\n'
             '2. Your phone number (if you add it) is private and only visible to you.\n'

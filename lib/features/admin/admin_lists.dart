@@ -59,7 +59,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final verified = u['is_verified'] == true;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: V.bg,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -107,13 +107,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           const ScreenTitle('Users'),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            child: VField(controller: _q, hint: 'Search name or username', prefix: const Icon(VI.search, size: 20, color: V.muted), action: TextInputAction.search, onSubmitted: (_) => _load()),
+            child: VField(controller: _q, hint: 'Search name or username', prefix: Icon(VI.search, size: 20, color: V.muted), action: TextInputAction.search, onSubmitted: (_) => _load()),
           ),
           Expanded(
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : u == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : u.isEmpty
                         ? const EmptyState('No users found.', icon: VI.user)
                         : ListView.builder(
@@ -129,7 +129,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               return AdminRow(
                                 (x['full_name'] ?? x['username']).toString(),
                                 sub: '@${x['username']}${flags.isEmpty ? '' : '  ·  ${flags.join(', ')}'}',
-                                trailing: const Icon(VI.forward, size: 16, color: V.muted),
+                                trailing: Icon(VI.forward, size: 16, color: V.muted),
                                 onTap: () => _sheet(x),
                               );
                             },
@@ -196,7 +196,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
     final id = l['id'].toString();
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: V.bg,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -228,7 +228,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
           const ScreenTitle('Listings'),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            child: VField(controller: _q, hint: 'Search title', prefix: const Icon(VI.search, size: 20, color: V.muted), action: TextInputAction.search, onSubmitted: (_) => _load()),
+            child: VField(controller: _q, hint: 'Search title', prefix: Icon(VI.search, size: 20, color: V.muted), action: TextInputAction.search, onSubmitted: (_) => _load()),
           ),
           SizedBox(
             height: 40,
@@ -247,7 +247,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : items == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : items.isEmpty
                         ? const EmptyState('No listings found.', icon: VI.list)
                         : ListView.builder(
@@ -308,7 +308,7 @@ class _AdminAuditScreenState extends State<AdminAuditScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : r == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : r.isEmpty
                         ? const EmptyState('No admin actions yet.', icon: VI.clock)
                         : ListView.builder(

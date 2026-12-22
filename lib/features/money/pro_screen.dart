@@ -31,7 +31,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
           const ScreenTitle('Veloure Pro'),
           Expanded(
             child: sa.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: V.maroon)),
+              loading: () => Center(child: CircularProgressIndicator(color: V.maroon)),
               error: (e, _) => ErrorState(friendlyError(e), onRetry: () => ref.invalidate(settingsP)),
               data: (s) {
                 if (!s.proOn) return const EmptyState('This plan is not available right now.', icon: VI.star);
@@ -42,7 +42,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                   ],
                   Container(
                     padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(color: V.maroon, borderRadius: BorderRadius.circular(22)),
+                    decoration: BoxDecoration(color: V.brand, borderRadius: BorderRadius.circular(22)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('PRO', style: ts(11, w: FontWeight.w600, ls: 4, color: Colors.white70)),
                       const SizedBox(height: 8),

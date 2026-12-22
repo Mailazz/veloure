@@ -9,7 +9,8 @@ Veloure sirf in cheezon se kamata hai: Featured (Boost), Verified badge, optiona
    - Naya project: pehle `supabase/schema_v3.sql`, phir `supabase/schema_v4.sql`.
    - v3 pehle se chal chuki hai: sirf `supabase/schema_v4.sql` (v3 dobara mat chalao, wo test data delete karti hai).
 2. Database > Extensions: `pg_cron` ON karo, phir v4 ka last block dobara chalao (auto boost expiry + purge ke liye). Optional.
-3. `lib/core/env.dart` me anon key (install.sh khud laga deta hai).
+3. `lib/core/env.dart` me Supabase ka **anon/public key** set karo. `service_role` key Flutter app me kabhi mat daalo.
+   Uploaded project ZIP me anon key placeholder hai; local project ki existing key ko preserve karo.
 4. `flutter pub get` aur `flutter run -d chrome`.
 
 ## Pehla admin (apna email likho)

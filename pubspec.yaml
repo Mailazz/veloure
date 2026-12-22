@@ -22,6 +22,7 @@ dependencies:
   url_launcher: ^6.2.4
   geolocator: 11.0.0           # PINNED: Flutter 3.16.9 ke saath chalta hai
   http: ^1.1.0
+  image: 4.1.7                 # PINNED: photo se EXIF/GPS hatane ke liye (pure Dart, Dart 3.2 ke saath chalta hai)
 
 # geolocator_android 4.6.x naye androidx/play-services lata hai jinhe AGP 8 chahiye.
 # Flutter 3.16.9 ka template AGP 7 use karta hai, isliye purana safe version pin kiya hai.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -104,13 +105,13 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
         contentPadding: EdgeInsets.zero,
         title: Text(t, style: ts(13, w: FontWeight.w500)),
         value: v,
-        activeColor: V.maroon,
+        activeColor: V.brand,
         onChanged: f,
       );
 
   Widget _num(TextEditingController c, String hint) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: VField(controller: c, hint: hint, keyboard: TextInputType.number),
+        child: VField(controller: c, hint: hint, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]),
       );
 
   Widget _save_(String label, VoidCallback f) => Padding(
@@ -128,7 +129,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : _raw == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : ListView(padding: const EdgeInsets.fromLTRB(24, 0, 24, 50), children: [
                         const Heading('Payment numbers', padding: EdgeInsets.fromLTRB(0, 10, 0, 10)),
                         VField(controller: _ep, hint: 'Easypaisa number', keyboard: TextInputType.phone),

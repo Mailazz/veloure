@@ -15,6 +15,7 @@ const _faq = <(String, String)>[
   ('Why can\'t I see someone\'s pickup address?', 'It is private. The owner\'s exact address is shared only after a rent request is accepted.'),
   ('Why are reviews hidden at first?', 'After a rental both of you can review. Reviews show once both are in, or after 7 days, so nobody is pressured.'),
   ('How do I delete my account?', 'Settings, then Delete account. Your listings and chats are removed.'),
+  ('How do I contact Veloure support?', 'Email veloure.rentals@gmail.com, or use Settings, then Contact support. In an emergency or if you are in danger, call 15 (Police) first.'),
 ];
 
 class HelpScreen extends StatelessWidget {
@@ -32,10 +33,10 @@ class HelpScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(color: V.pinkCard, borderRadius: BorderRadius.circular(18)),
                     child: Row(children: [
-                      const Icon(VI.shield, color: V.maroon),
+                      Icon(VI.shield, color: V.maroon),
                       const SizedBox(width: 12),
                       Expanded(child: Text('Safety Center', style: ts(13.5, w: FontWeight.w500))),
-                      const Icon(VI.forward, size: 16, color: V.muted),
+                      Icon(VI.forward, size: 16, color: V.muted),
                     ]),
                   ),
                 ),
@@ -82,6 +83,8 @@ class SafetyCenterScreen extends StatelessWidget {
             const ScreenTitle('Safety Center'),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 40), children: [
+                const EmergencyBox(),
+                const SizedBox(height: 16),
                 const SafetyBox(),
                 const SizedBox(height: 24),
                 _tip(VI.shield, 'Prefer verified members', 'The Verified badge means we checked a CNIC and selfie.'),
@@ -161,7 +164,7 @@ class _TourScreenState extends State<TourScreen> {
                         Container(
                           width: 110,
                           height: 110,
-                          decoration: const BoxDecoration(color: V.pinkCard, shape: BoxShape.circle),
+                          decoration: BoxDecoration(color: V.pinkCard, shape: BoxShape.circle),
                           child: Icon(s.$1, size: 48, color: V.maroon),
                         ),
                         const SizedBox(height: 32),

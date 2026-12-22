@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
@@ -10,7 +9,6 @@ import '../../data/providers.dart';
 import '../../data/repos.dart';
 import '../../data/v4.dart';
 import '../listing/listing_card.dart';
-import '../search/search_screen.dart';
 
 final _bestP = FutureProvider.autoDispose<List<Listing>>((ref) {
   ref.watch(uidP);
@@ -136,8 +134,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   bottom: 0,
                   child: Container(
                     height: 28,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: V.bg,
                       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                     ),
                   ),
@@ -203,7 +201,7 @@ class _TopIcon extends StatelessWidget {
         child: Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: V.bg.withOpacity(0.9), shape: BoxShape.circle),
           child: Stack(alignment: Alignment.center, children: [
             Icon(icon, size: 22, color: V.maroon),
             if (dot)
@@ -214,7 +212,7 @@ class _TopIcon extends StatelessWidget {
                     width: 9,
                     height: 9,
                     decoration: BoxDecoration(
-                        color: V.maroon, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5))),
+                        color: V.brand, shape: BoxShape.circle, border: Border.all(color: V.bg, width: 1.5))),
               ),
           ]),
         ),

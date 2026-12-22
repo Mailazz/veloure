@@ -107,7 +107,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         width: 84,
                         height: 84,
                         decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(14)),
-                        child: const Icon(VI.plus, color: V.maroon),
+                        child: Icon(VI.plus, color: V.maroon),
                       ),
                     ),
                 ]),
@@ -206,7 +206,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : d == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : Builder(builder: (context) {
                         final me = myId;
                         final against = d['against_id'].toString() == me;
@@ -250,7 +250,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                                     final l = await pickImages(limit: 6 - _media.length);
                                     if (mounted) setState(() => _media.addAll(l.take(6 - _media.length)));
                                   },
-                                  child: Container(width: 64, height: 64, decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(12)), child: const Icon(VI.plus, color: V.maroon)),
+                                  child: Container(width: 64, height: 64, decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(12)), child: Icon(VI.plus, color: V.maroon)),
                                 ),
                             ]),
                             const SizedBox(height: 18),

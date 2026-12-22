@@ -45,7 +45,7 @@ class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
     if (d.isBefore(_today) || _isBooked(d)) return;
     final s = widget.start;
     final e = widget.end;
-    if (s == null || (s != null && e != null)) {
+    if (s == null || e != null) {
       widget.onChanged!(d, null);
     } else {
       if (d.isBefore(s)) {
@@ -80,16 +80,16 @@ class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
       Color? bg;
       Color fg = V.ink;
       if (isStart || isEnd) {
-        bg = V.maroon;
+        bg = V.brand;
         fg = Colors.white;
       } else if (inRange) {
-        bg = const Color(0xFFF1DDE3);
+        bg = V.overlay;
         fg = V.maroon;
       } else if (booked) {
         bg = V.fill;
-        fg = const Color(0xFFBBB0B3);
+        fg = V.dark ? const Color(0xFF6E6165) : const Color(0xFFBBB0B3);
       } else if (past) {
-        fg = const Color(0xFFCFC6C8);
+        fg = V.dark ? const Color(0xFF5A4E52) : const Color(0xFFCFC6C8);
       }
       cells.add(GestureDetector(
         onTap: () => _tap(d),
@@ -114,7 +114,7 @@ class _AvailabilityCalendarState extends State<AvailabilityCalendar> {
             child: Center(child: Text(monthYear(_month).toUpperCase(), style: ts(11.5, w: FontWeight.w600, ls: 2, color: V.maroon)))),
         IconButton(
             onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
-            icon: const Icon(VI.forward, size: 20, color: V.maroon)),
+            icon: Icon(VI.forward, size: 20, color: V.maroon)),
       ]),
       Row(children: [
         for (final w in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])

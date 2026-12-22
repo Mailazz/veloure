@@ -41,6 +41,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   String _saveState = '';
   Timer? _deb;
   bool _creating = false;
+  int _step = 0; // v17: 4 steps (0..3)
+  final _scrollC = ScrollController();
+  bool _photosMine = false; // "ye photos meri hain" (copyright / chori ki photos se bachao)
 
   final _title = TextEditingController();
   final _desc = TextEditingController();
@@ -62,7 +65,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   String? _size;
   String? _colour;
   String? _condition;
-  bool _rent = false;
+  bool _rent = true; // v17: naye listing par Rent pehle se selected (design jaisa), user hata sakta hai
   bool _sale = false;
   int _minDays = 1;
   String? _delivery;
@@ -114,12 +117,12 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     _area.text = l.area ?? '';
     _rent = l.isForRent;
     _sale = l.isForSale;
-    _rentPrice.text = l.rentPrice?.toString() ?? '';
-    _deposit.text = l.rentDeposit?.toString() ?? '';
+    _rentPrice.text = moneyText(l.rentPrice);
+    _deposit.text = moneyText(l.rentDeposit);
     _minDays = l.rentMinDays;
     _delivery = l.delivery;
-    _salePrice.text = l.salePrice?.toString() ?? '';
-    _origPrice.text = l.originalPrice?.toString() ?? '';
+    _salePrice.text = moneyText(l.salePrice);
+    _origPrice.text = moneyText(l.originalPrice);
     _media = [...l.media];
   }
 
@@ -129,10 +132,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     for (final c in [_title, _desc, _meas, _brand, _colourFree, _city, _area, _pickup, _rentPrice, _deposit, _salePrice, _origPrice]) {
       c.dispose();
     }
+    _scrollC.dispose();
     super.dispose();
   }
 
-  int? _n(TextEditingController c) => int.tryParse(c.text.replaceAll(',', '').trim());
+  int? _n(TextEditingController c) => parseMoney(c.text);
 
   String? get _colourValue {
     if (_colourFree.text.trim().isNotEmpty) return _colourFree.text.trim();
@@ -212,23 +216,62 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     _pickupDirty = false;
   }
 
-  /// Saari missing cheezein ek saath batao (pehle ek ek karke batati thi, isliye PUBLISH baar baar dabana padta tha)
+  /// v17: har step ki zaroori cheezein (NEXT dabane par check). null = sab theek.
+  List<String> _missing(int step) {
+    final need = <String>[];
+    switch (step) {
+      case 0:
+        if (_media.where((m) => !m.isVideo).isEmpty) need.add('a cover photo');
+        if (!_rent && !_sale) {
+          need.add('Rent or Sell');
+        } else {
+          if (_rent && (_n(_rentPrice) ?? 0) <= 0) need.add('rent price per day');
+          if (_sale && (_n(_salePrice) ?? 0) <= 0) need.add('sale price');
+          if (_rent && _delivery == null) need.add('handover option');
+        }
+      case 1:
+        if (_title.text.trim().length < 3) need.add('a title');
+        if (_category == null) need.add('category');
+      case 2:
+        if (_size == null) need.add('size');
+        if (_condition == null) need.add('condition');
+      case 3:
+        if (_city.text.trim().isEmpty) need.add('your city');
+    }
+    return need;
+  }
+
+  /// Saari missing cheezein ek saath (publish par). Pehla adhoora step khul jata hai.
   String? _validate() {
     final need = <String>[];
-    if (_media.where((m) => !m.isVideo).isEmpty) need.add('a photo');
-    if (_title.text.trim().length < 3) need.add('a title');
-    if (_category == null) need.add('category');
-    if (_size == null) need.add('size');
-    if (_condition == null) need.add('condition');
-    if (_city.text.trim().isEmpty) need.add('your city');
-    if (!_rent && !_sale) {
-      need.add('Rent or Sell');
-    } else {
-      if (_rent && (_n(_rentPrice) ?? 0) <= 0) need.add('rent price per day');
-      if (_sale && (_n(_salePrice) ?? 0) <= 0) need.add('sale price');
-      if (_rent && _delivery == null) need.add('handover option');
+    int? first;
+    for (var i = 0; i < 4; i++) {
+      final m = _missing(i);
+      if (m.isNotEmpty) first ??= i;
+      need.addAll(m);
     }
+    if (first != null && first != _step) _goStep(first);
     return need.isEmpty ? null : 'Still needed: ${need.join(', ')}.';
+  }
+
+  void _goStep(int i) {
+    FocusScope.of(context).unfocus();
+    setState(() => _step = i);
+    if (_scrollC.hasClients) _scrollC.jumpTo(0);
+  }
+
+  void _next() {
+    final m = _missing(_step);
+    if (m.isNotEmpty) {
+      toast(context, 'Still needed: ${m.join(', ')}.', error: true);
+      return;
+    }
+    if (_uploading.isNotEmpty && _step == 0) {
+      toast(context, 'Please wait, photos are still uploading.', error: true);
+      return;
+    }
+    _dirty();
+    _goStep(_step + 1);
   }
 
   Future<void> _publish() async {
@@ -244,6 +287,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       toast(context, 'Please wait, photos are still uploading.', error: true);
       return;
     }
+    if (_status == 'draft' && !_photosMine) {
+      toast(context, 'Please tick the box to confirm these photos are your own.', error: true);
+      return;
+    }
     setState(() => _publishing = true);
     try {
       final id = await _ensureId();
@@ -252,7 +299,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         return;
       }
       final p = _patch();
-      if (_status == 'draft') p['status'] = 'active';
+      if (_status == 'draft') {
+        p['status'] = 'active';
+        p['photo_rights_at'] = DateTime.now().toUtc().toIso8601String();
+      }
       await _repo.update(id, p);
       await _savePickup(id);
       ref.invalidate(countsP);
@@ -338,12 +388,22 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         builder: (c) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const SizedBox(height: 8),
+            // v15: video ki location app nahi hata sakti (photos ki hat jaati hai), is liye saaf bata do
+            if (video)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(VI.info, size: 16, color: V.maroon),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Videos keep their location (GPS). Turn off location in your camera settings before recording.', style: ts(11, w: FontWeight.w300, h: 1.45))),
+                ]),
+              ),
             ListTile(
-                leading: const Icon(VI.camera, color: V.maroon),
+                leading: Icon(VI.camera, color: V.maroon),
                 title: Text(video ? 'Record a video' : 'Take a photo', style: ts(13.5)),
                 onTap: () => Navigator.pop(c, 'back')),
             ListTile(
-                leading: const Icon(VI.image, color: V.maroon),
+                leading: Icon(VI.image, color: V.maroon),
                 title: Text('Choose from gallery', style: ts(13.5)),
                 onTap: () => Navigator.pop(c, 'gallery')),
             const SizedBox(height: 8),
@@ -357,7 +417,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     setState(() => _uploading.add(u));
     try {
       final pos = _media.length;
-      final m = await _repo.addMedia(id, u.pick.bytes, u.pick.ext, video: u.video, position: pos);
+      final m = await _repo.addMedia(id, u.pick.bytes, u.pick.ext, video: u.video, position: pos, hash: u.pick.hash);
       if (mounted) setState(() => _media = [..._media, m]);
     } catch (e) {
       if (mounted) toast(context, friendlyError(e), error: true);
@@ -374,11 +434,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           const SizedBox(height: 8),
           if (!m.isVideo && _media.first.id != m.id)
             ListTile(
-                leading: const Icon(VI.star, color: V.maroon),
+                leading: Icon(VI.star, color: V.maroon),
                 title: Text('Make cover photo', style: ts(13.5)),
                 onTap: () => Navigator.pop(c, 'cover')),
           ListTile(
-              leading: const Icon(VI.trash, color: V.maroon),
+              leading: Icon(VI.trash, color: V.maroon),
               title: Text('Remove', style: ts(13.5)),
               onTap: () => Navigator.pop(c, 'remove')),
           const SizedBox(height: 8),
@@ -416,18 +476,18 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: c ?? Colors.white,
+              color: c ?? V.bg,
               shape: BoxShape.circle,
               border: Border.all(color: V.chipBorder),
             ),
-            child: c == null ? const Icon(Icons.palette_outlined, size: 14, color: V.maroon) : null,
+            child: c == null ? Icon(Icons.palette_outlined, size: 14, color: V.maroon) : null,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(name ?? 'Choose colour',
                 style: ts(13, w: name == null ? FontWeight.w300 : FontWeight.w500, color: name == null ? V.muted : V.ink)),
           ),
-          const Icon(Icons.keyboard_arrow_down_rounded, color: V.maroon),
+          Icon(Icons.keyboard_arrow_down_rounded, color: V.maroon),
         ]),
       ),
     );
@@ -580,7 +640,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
             duration: const Duration(milliseconds: 140),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: on ? V.pinkCard : Colors.white,
+              color: on ? V.pinkCard : V.bg,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: on ? V.maroon : V.chipBorder, width: on ? 1.5 : 1),
             ),
@@ -597,18 +657,21 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         ),
       );
 
-  Widget _money(TextEditingController c, String hint) => VField(
+  /// Rs hamesha dikhta hai, sirf digits, comma khud lagta hai (3,000).
+  Widget _money(TextEditingController c, String hint, {String? unit}) => MoneyField(
         controller: c,
         hint: hint,
-        keyboard: TextInputType.number,
-        prefixText: 'Rs ',
-        onChanged: (_) => _dirty(),
+        unit: unit,
+        onChanged: (_) {
+          _dirty();
+          setState(() {}); // neeche wala "minimum booking" hisaab update ho
+        },
       );
 
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: V.maroon)));
+      return Scaffold(body: Center(child: CircularProgressIndicator(color: V.maroon)));
     }
     final photos = _media.where((m) => !m.isVideo).toList();
     final video = _media.where((m) => m.isVideo).toList();
@@ -633,158 +696,306 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 child: Text(_saveState, style: ts(10.5, w: FontWeight.w300, color: V.muted)),
               ),
             ]),
+            _progress(),
             Expanded(
               child: SingleChildScrollView(
+                controller: _scrollC,
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 30),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _label('I want to', hint: 'Choose Rent, Sell or both'),
-                  Row(children: [
-                    _modeCard('Rent', 'Earn per day', _rent, () => setState(() => _rent = !_rent)),
-                    const SizedBox(width: 12),
-                    _modeCard('Sell', 'One-time price', _sale, () => setState(() => _sale = !_sale)),
-                  ]),
-                  _label('Photos & video', hint: 'Up to 8 photos and 1 short video. First photo is the cover.'),
-                  GridView.count(
-                    crossAxisCount: 4,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    children: [
-                      ...tiles,
-                      _addTile(VI.camera, 'PHOTO', _addPhotos),
-                      _addTile(VI.video, 'VIDEO', _addVideo),
-                    ],
-                  ),
-                  _label('Title'),
-                  VField(controller: _title, hint: 'e.g. Maroon bridal lehenga', maxLength: 80, caps: TextCapitalization.sentences, onChanged: (_) => _dirty()),
-                  _label('Description'),
-                  VField(
-                      controller: _desc,
-                      hint: 'Fabric, fit, work, what is included, any flaws',
-                      maxLines: 5,
-                      minLines: 4,
-                      maxLength: 800,
-                      caps: TextCapitalization.sentences,
-                      onChanged: (_) => _dirty()),
-                  _label('Category'),
-                  _single(kCategories, _category, (v) => setState(() {
-                        _category = v;
-                        if (_size != null && !sizesFor(v).contains(_size)) _size = null;
-                      })),
-                  _label('Style'),
-                  _single(kStyles, _style, (v) => setState(() => _style = v)),
-                  _label('Occasion', hint: 'Pick all that fit'),
-                  _hRow([
-                    for (final e in kOccasions.entries)
-                      VChip(e.value, compact: true, selected: _occasions.contains(e.key), onTap: () {
-                        setState(() => _occasions.contains(e.key) ? _occasions.remove(e.key) : _occasions.add(e.key));
-                        _dirty();
-                      }),
-                  ]),
-                  _label('Brand'),
-                  _single(kBrandTypes, _brandType, (v) => setState(() => _brandType = v ?? 'named')),
-                  if (_brandType == 'named') ...[
-                    const SizedBox(height: 10),
-                    VField(controller: _brand, hint: 'Brand name', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
-                  ],
-                  _label('Size'),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final s in sizesFor(_category))
-                      VChip(s, selected: _size == s, onTap: () {
-                        setState(() => _size = _size == s ? null : s);
-                        _dirty();
-                      }),
-                  ]),
-                  if (_category != 'bags' && _category != 'women_accessories') ...[
-                    _label('Measurements', hint: 'Optional, helps renters pick the right fit'),
-                    VField(
-                        controller: _meas,
-                        hint: 'e.g. Bust 36", waist 30", length 52"',
-                        maxLines: 2,
-                        minLines: 1,
-                        maxLength: 300,
-                        onChanged: (_) => _dirty()),
-                  ],
-                  _label('Colour'),
-                  _colourField(),
-                  _label('Condition'),
-                  _single(kConditions, _condition, (v) => setState(() => _condition = v)),
-                  _label('City'),
-                  VField(controller: _city, hint: 'e.g. Islamabad', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextLink(_locating ? 'FINDING YOUR LOCATION...' : 'USE MY CURRENT LOCATION', onTap: _useLocation),
-                  ),
-                  _label('Area', hint: 'Shown to everyone, e.g. F-10 or Gulberg. Not your exact address.'),
-                  VField(controller: _area, hint: 'e.g. F-10', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
-                  _label('Pickup address (private)', hint: 'Only you see this. It is shared with the renter after you accept their request.'),
-                  VField(controller: _pickup, hint: 'House, street (optional)', maxLines: 2, minLines: 1, radius: 18, onChanged: (_) {
-                    _pickupDirty = true;
-                    _dirty();
-                  }),
-                  if (mapsLinkRe.hasMatch(_pickup.text))
-                    Align(alignment: Alignment.centerLeft, child: TextLink('OPEN IN MAPS TO CHECK', onTap: _openMap)),
-                  if (_rent) ...[
-                    _label('Rent price per day'),
-                    _money(_rentPrice, 'Price per day'),
-                    _label('Deposit', hint: 'Optional. Shown as information only, you and the renter handle it directly.'),
-                    _money(_deposit, 'Deposit amount'),
-                    _label('Minimum days'),
-                    Row(children: [
-                      _stepper(Icons.remove, () {
-                        if (_minDays > 1) setState(() => _minDays--);
-                        _dirty();
-                      }),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 22),
-                        child: Text('$_minDays', style: ts(16, w: FontWeight.w500)),
-                      ),
-                      _stepper(Icons.add, () {
-                        if (_minDays < 30) setState(() => _minDays++);
-                        _dirty();
-                      }),
-                    ]),
-                    _label('Handover'),
-                    _single(kDelivery, _delivery, (v) => setState(() => _delivery = v)),
-                  ],
-                  if (_sale) ...[
-                    _label('Sale price'),
-                    _money(_salePrice, 'Selling price'),
-                    _label('Original price', hint: 'Optional'),
-                    _money(_origPrice, 'What it cost new'),
-                  ],
-                  const SizedBox(height: 22),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: V.pinkCard, borderRadius: BorderRadius.circular(16)),
-                    child: Text(
-                      'Veloure does not take part in payments. Buyers and renters will message you, and you agree on payment between yourselves.',
-                      style: ts(11, w: FontWeight.w300, h: 1.55),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  PillButton(_status == 'draft' ? 'PUBLISH' : 'SAVE CHANGES', loading: _publishing, onPressed: _publish),
-                  if (_status == 'draft' && _id != null)
-                    Center(
-                      child: TextLink('SAVE AS DRAFT & EXIT', color: V.muted, onTap: () async {
-                        await _save();
-                        if (mounted) {
-                          ref.invalidate(countsP);
-                          context.canPop() ? context.pop() : context.go('/home');
-                        }
-                      }),
-                    ),
-                ]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: switch (_step) {
+                    0 => _stepPhotosType(tiles),
+                    1 => _stepDetails(),
+                    2 => _stepItemInfo(),
+                    _ => _stepLocation(),
+                  },
+                ),
               ),
             ),
+            _bottomBar(),
           ]),
         ),
       ),
     );
   }
+
+  // ---------- v17: 4 steps ----------
+  static const _stepNames = ['Photos & type', 'Details', 'Item info', 'Location & publish'];
+
+  Widget _progress() => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(_stepNames[_step].toUpperCase(), style: ts(10, w: FontWeight.w600, ls: 1.5, color: V.maroon))),
+            Text('Step ${_step + 1} of 4', style: ts(10.5, w: FontWeight.w400, color: V.muted)),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (var i = 0; i < 4; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(color: i <= _step ? V.maroon : V.chipBorder, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ],
+          ]),
+        ]),
+      );
+
+  Widget _bottomBar() {
+    final last = _step == 3;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
+      decoration: BoxDecoration(color: V.bg, border: Border(top: BorderSide(color: V.divider))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          if (_step > 0) ...[
+            GestureDetector(
+              onTap: () => _goStep(_step - 1),
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: V.chipBorder)),
+                child: Icon(VI.back, size: 20, color: V.maroon),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: last
+                ? PillButton(_status == 'draft' ? 'PUBLISH' : 'SAVE CHANGES', loading: _publishing, onPressed: _publish)
+                : PillButton('NEXT', onPressed: _next),
+          ),
+        ]),
+        if (last && _status == 'draft' && _id != null)
+          TextLink('SAVE AS DRAFT & EXIT', color: V.muted, onTap: () async {
+            await _save();
+            if (mounted) {
+              ref.invalidate(countsP);
+              context.canPop() ? context.pop() : context.go('/home');
+            }
+          }),
+      ]),
+    );
+  }
+
+  List<Widget> _stepPhotosType(List<Widget> tiles) => [
+        _label('Photos & video *', hint: 'Add a clear cover photo first. Up to 8 photos and 1 short video. The first photo is the cover.'),
+        GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          children: [
+            ...tiles,
+            _addTile(VI.camera, _media.any((m) => !m.isVideo) ? 'PHOTO' : 'COVER', _addPhotos),
+            _addTile(VI.video, 'VIDEO', _addVideo),
+          ],
+        ),
+        _label('I want to *', hint: 'You can pick both.'),
+        Row(children: [
+          _modeCard('Rent', 'Earn per day', _rent, () {
+            setState(() => _rent = !_rent);
+            _dirty();
+          }),
+          const SizedBox(width: 12),
+          _modeCard('Sell', 'One-time price', _sale, () {
+            setState(() => _sale = !_sale);
+            _dirty();
+          }),
+        ]),
+        if (!_rent && !_sale)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text('Pick Rent, Sell or both to add your price.', style: ts(11, w: FontWeight.w300, color: V.muted)),
+          ),
+        if (_rent) ...[
+          _label('Rent price per day *', hint: 'Renters see this on your listing.'),
+          _money(_rentPrice, 'e.g. 3,000', unit: '/ day'),
+          _label('Deposit', hint: 'Optional. Shown as information only, you and the renter handle it directly.'),
+          _money(_deposit, 'Deposit amount'),
+          _label('Minimum days'),
+          Row(children: [
+            _stepper(Icons.remove, () {
+              if (_minDays > 1) setState(() => _minDays--);
+              _dirty();
+            }),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Text('$_minDays', style: ts(16, w: FontWeight.w500)),
+            ),
+            _stepper(Icons.add, () {
+              if (_minDays < 30) setState(() => _minDays++);
+              _dirty();
+            }),
+            const SizedBox(width: 14),
+            Text(_minDays == 1 ? 'day' : 'days', style: ts(12, w: FontWeight.w300, color: V.muted)),
+          ]),
+          if ((_n(_rentPrice) ?? 0) > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                  'Shortest booking: $_minDays ${_minDays == 1 ? 'day' : 'days'} = ${money(_n(_rentPrice)! * _minDays)}',
+                  style: ts(11, w: FontWeight.w400, color: V.maroon)),
+            ),
+          _label('Handover *'),
+          _single(kDelivery, _delivery, (v) => setState(() => _delivery = v)),
+        ],
+        if (_sale) ...[
+          _label('Sale price *', hint: 'One-time price buyers see.'),
+          _money(_salePrice, 'e.g. 12,000'),
+          _label('Original price', hint: 'Optional'),
+          _money(_origPrice, 'What it cost new'),
+        ],
+      ];
+
+  static const _titleIdeas = ['Maroon bridal lehenga', 'Gold nikkah sharara', 'Black party maxi', 'Embroidered kurta set', 'Bridal khussa'];
+
+  List<Widget> _stepDetails() => [
+        _label('Title *', hint: 'Short and clear.'),
+        VField(controller: _title, hint: 'e.g. Maroon bridal lehenga', maxLength: 80, caps: TextCapitalization.sentences, onChanged: (_) {
+          setState(() {});
+          _dirty();
+        }),
+        if (_title.text.trim().isEmpty)
+          _hRow([
+            for (final t in _titleIdeas)
+              VChip(t, compact: true, onTap: () {
+                setState(() => _title.text = t);
+                _dirty();
+              }),
+          ]),
+        _label('Description', hint: 'Fabric, fit, work, what is included, any flaws.'),
+        VField(
+            controller: _desc,
+            hint: 'Tell renters what makes it special',
+            maxLines: 5,
+            minLines: 4,
+            maxLength: 800,
+            caps: TextCapitalization.sentences,
+            onChanged: (_) => _dirty()),
+        _label('Category *'),
+        _single(kCategories, _category, (v) => setState(() {
+              _category = v;
+              if (_size != null && !sizesFor(v).contains(_size)) _size = null;
+            })),
+        _label('Style'),
+        _single(kStyles, _style, (v) => setState(() => _style = v)),
+        _label('Occasion', hint: 'Pick all that fit.'),
+        _hRow([
+          for (final e in kOccasions.entries)
+            VChip(e.value, compact: true, selected: _occasions.contains(e.key), onTap: () {
+              setState(() => _occasions.contains(e.key) ? _occasions.remove(e.key) : _occasions.add(e.key));
+              _dirty();
+            }),
+        ]),
+      ];
+
+  static const _conditionHints = {
+    'new_with_tags': 'New with tags: never worn, tags still on.',
+    'like_new': 'Like new: worn once or twice, no marks.',
+    'good': 'Good: worn a few times, small signs of use.',
+    'fair': 'Fair: clear signs of wear. Mention them in the description.',
+  };
+
+  List<Widget> _stepItemInfo() => [
+        _label('Brand'),
+        _single(kBrandTypes, _brandType, (v) => setState(() => _brandType = v ?? 'named')),
+        if (_brandType == 'named') ...[
+          const SizedBox(height: 10),
+          VField(controller: _brand, hint: 'Brand name', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
+        ],
+        _label('Size *'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final s in sizesFor(_category))
+            VChip(s, selected: _size == s, onTap: () {
+              setState(() => _size = _size == s ? null : s);
+              _dirty();
+            }),
+        ]),
+        if (_category != 'bags' && _category != 'women_accessories') ...[
+          _label('Measurements', hint: 'Optional, helps renters pick the right fit.'),
+          VField(
+              controller: _meas,
+              hint: 'e.g. Bust 36", waist 30", length 52"',
+              maxLines: 2,
+              minLines: 1,
+              maxLength: 300,
+              onChanged: (_) => _dirty()),
+        ],
+        _label('Colour'),
+        _colourField(),
+        _label('Condition *'),
+        _single(kConditions, _condition, (v) => setState(() => _condition = v)),
+        if (_condition != null && _conditionHints[_condition] != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_conditionHints[_condition]!, style: ts(11, w: FontWeight.w500, color: V.maroon)),
+          ),
+      ];
+
+  List<Widget> _stepLocation() => [
+        _label('Where are you? *'),
+        VField(controller: _city, hint: 'City, e.g. Islamabad', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextLink(_locating ? 'FINDING YOUR LOCATION...' : 'USE MY CURRENT LOCATION', onTap: _useLocation),
+        ),
+        _label('Area', hint: 'Shown to everyone, e.g. F-10 or Gulberg. Not your exact address.'),
+        VField(controller: _area, hint: 'Area, e.g. F-10', caps: TextCapitalization.words, onChanged: (_) => _dirty()),
+        _label('Pickup address (private)', hint: 'Only you see this. It is shared with the renter after you accept their request.'),
+        VField(controller: _pickup, hint: 'House, street (optional)', maxLines: 2, minLines: 1, radius: 18, onChanged: (_) {
+          _pickupDirty = true;
+          _dirty();
+        }),
+        if (mapsLinkRe.hasMatch(_pickup.text))
+          Align(alignment: Alignment.centerLeft, child: TextLink('OPEN IN MAPS TO CHECK', onTap: _openMap)),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: V.pinkCard, borderRadius: BorderRadius.circular(16)),
+          child: Text(
+            'Veloure does not take part in payments. Buyers and renters will message you, and you agree on payment between yourselves.',
+            style: ts(11, w: FontWeight.w300, h: 1.55),
+          ),
+        ),
+        if (_status == 'draft') ...[
+          const SizedBox(height: 16),
+          _photosMineBox(),
+        ],
+      ];
+
+  /// Wahi checkbox style jo profile setup ke "I agree" par hai
+  Widget _photosMineBox() => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _photosMine = !_photosMine),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            width: 24,
+            height: 24,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              color: _photosMine ? V.brand : V.bg,
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(color: V.maroon, width: 1.6),
+            ),
+            child: _photosMine ? const Icon(Icons.check, size: 17, color: Colors.white) : null,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'These photos and video are my own. I took them myself or I have the right to use them. I did not copy them from the internet or from another seller.',
+              style: ts(11.5, w: FontWeight.w400, h: 1.55),
+            ),
+          ),
+        ]),
+      );
 
   Widget _stepper(IconData i, VoidCallback tap) => GestureDetector(
         onTap: tap,
@@ -821,7 +1032,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 bottom: 4,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: V.maroon, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: V.brand, borderRadius: BorderRadius.circular(10)),
                   child: Text('COVER', style: ts(7, w: FontWeight.w600, ls: 1, color: Colors.white)),
                 ),
               ),
@@ -839,8 +1050,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         borderRadius: BorderRadius.circular(14),
         child: Stack(fit: StackFit.expand, children: [
           u.video ? Container(color: Colors.black12) : Image.memory(u.pick.bytes, fit: BoxFit.cover),
-          Container(color: Colors.white.withOpacity(0.55)),
-          const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: V.maroon))),
+          Container(color: V.bg.withOpacity(0.55)),
+          Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: V.maroon))),
         ]),
       );
 }

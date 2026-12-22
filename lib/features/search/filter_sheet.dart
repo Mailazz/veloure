@@ -24,8 +24,8 @@ class _FilterSheet extends StatefulWidget {
 
 class _FilterSheetState extends State<_FilterSheet> {
   late SearchFilters f = widget.initial;
-  late final _min = TextEditingController(text: f.min?.toString() ?? '');
-  late final _max = TextEditingController(text: f.max?.toString() ?? '');
+  late final _min = TextEditingController(text: moneyText(f.min));
+  late final _max = TextEditingController(text: moneyText(f.max));
   final _brand = TextEditingController();
 
   @override
@@ -69,11 +69,11 @@ class _FilterSheetState extends State<_FilterSheet> {
         width: 24,
         height: 24,
         decoration: BoxDecoration(
-          color: c ?? Colors.white,
+          color: c ?? V.bg,
           shape: BoxShape.circle,
           border: Border.all(color: V.chipBorder),
         ),
-        child: c == null ? const Icon(Icons.palette_outlined, size: 14, color: V.maroon) : null,
+        child: c == null ? Icon(Icons.palette_outlined, size: 14, color: V.maroon) : null,
       );
 
   /// Gol, halka grey box: Colour aur Dates dono isi ko use karte hain
@@ -92,7 +92,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   overflow: TextOverflow.ellipsis,
                   style: ts(13, w: active ? FontWeight.w500 : FontWeight.w300, color: active ? V.ink : V.muted)),
             ),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: V.maroon),
+            Icon(Icons.keyboard_arrow_down_rounded, color: V.maroon),
           ]),
         ),
       );
@@ -193,7 +193,7 @@ class _FilterSheetState extends State<_FilterSheet> {
       lastDate: now.add(const Duration(days: 365)),
       initialDateRange: (f.from != null && f.to != null) ? DateTimeRange(start: f.from!, end: f.to!) : null,
       builder: (c, child) => Theme(
-          data: Theme.of(c).copyWith(colorScheme: Theme.of(c).colorScheme.copyWith(primary: V.maroon)), child: child!),
+          data: Theme.of(c).copyWith(colorScheme: Theme.of(c).colorScheme.copyWith(primary: V.brand)), child: child!),
     );
     if (r != null) {
       setState(() {
@@ -204,8 +204,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   void _apply() {
-    f.min = int.tryParse(_min.text.trim());
-    f.max = int.tryParse(_max.text.trim());
+    f.min = parseMoney(_min.text);
+    f.max = parseMoney(_max.text);
     Navigator.pop(context, f);
   }
 
@@ -214,8 +214,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   /// Abhi ke filters ko alert bana do
   Future<void> _saveAlert() async {
     if (_saving) return;
-    f.min = int.tryParse(_min.text.trim());
-    f.max = int.tryParse(_max.text.trim());
+    f.min = parseMoney(_min.text);
+    f.max = parseMoney(_max.text);
     if (f.q.trim().isEmpty && f.category == null && f.max == null) {
       toast(context, 'Pick a category, type a word or set a max price first.', error: true);
       return;
@@ -274,6 +274,9 @@ class _FilterSheetState extends State<_FilterSheet> {
                 f.types = t.isEmpty ? null : t;
               });
             }),
+            _label('Seller', hint: 'Show items only from people with the Verified badge (CNIC checked)'),
+            _chips(const {'verified': 'CNIC verified only'}.entries, (k) => f.verifiedOnly,
+                (k) => setState(() => f.verifiedOnly = !f.verifiedOnly)),
             _label('Category'),
             _chips(kCategories.entries, (k) => f.category == k, (k) => setState(() => f.category = f.category == k ? null : k)),
             _label('Style'),
@@ -304,15 +307,15 @@ class _FilterSheetState extends State<_FilterSheet> {
               ),
             _label('Price (Rs)'),
             Row(children: [
-              Expanded(child: VField(controller: _min, hint: 'Min', keyboard: TextInputType.number, height: 46)),
+              Expanded(child: MoneyField(controller: _min, hint: 'Min', height: 46)),
               const SizedBox(width: 12),
-              Expanded(child: VField(controller: _max, hint: 'Max', keyboard: TextInputType.number, height: 46)),
+              Expanded(child: MoneyField(controller: _max, hint: 'Max', height: 46)),
             ]),
             _label('Available on dates'),
             Row(children: [
               Expanded(
                 child: _box(
-                  leading: const Icon(Icons.calendar_today_outlined, size: 20, color: V.maroon),
+                  leading: Icon(Icons.calendar_today_outlined, size: 20, color: V.maroon),
                   text: hasDates ? '${dMon(f.from!)} - ${dMon(f.to!)}' : 'Any dates',
                   active: hasDates,
                   onTap: _pickDates,

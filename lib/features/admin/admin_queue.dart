@@ -5,7 +5,6 @@ import '../../core/icons.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/status.dart';
-import '../../data/repos.dart';
 import '../../data/v4.dart';
 import 'admin_common.dart';
 
@@ -146,7 +145,8 @@ class _AdminQueueScreenState extends State<AdminQueueScreen> {
             Wrap(spacing: 8, runSpacing: 8, children: [for (final p in (it['reply_media'] as List)) SignedImage('rental-checks', p.toString(), size: 90)]),
           ],
           const SizedBox(height: 8),
-          TextLink('OPEN CONDITION PHOTOS CHAT RECORD', onTap: () => toast(context, 'Before/after photos are in the rental. Ask both people if needed.')),
+          // v15: agreement, handover photos aur chat ek screen par
+          TextLink('VIEW ALL EVIDENCE', onTap: () => context.push('/admin/dispute/$id')),
           _btns('UPHOLD', 'DISMISS', () async {
             final r = await askText(context, 'Decision note (both people see it)', 'Explain your decision');
             if (r != null) _run(() => AdminRepo().resolveDispute(id, true, r), 'Upheld');
@@ -195,7 +195,7 @@ class _AdminQueueScreenState extends State<AdminQueueScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : items == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : items.isEmpty
                         ? EmptyState(_done > 0 ? 'All done. You reviewed $_done.' : 'Nothing waiting. Great job.', icon: VI.check, action: 'BACK', onAction: () => context.pop())
                         : ListView(padding: const EdgeInsets.fromLTRB(24, 4, 24, 40), children: [

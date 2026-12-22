@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/format.dart';
@@ -104,8 +105,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       setState(() => _err = 'Choose a valid, available username.');
       return;
     }
-    if (_pw.text.length < 6) {
-      setState(() => _err = 'Password must be at least 6 characters.');
+    final pwErr = passwordProblem(_pw.text);
+    if (pwErr != null) {
+      setState(() => _err = pwErr);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -134,7 +136,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           VField(
             controller: _email,
             hint: 'Email',
-            prefix: const Icon(VI.mail, size: 20, color: V.muted),
+            prefix: Icon(VI.mail, size: 20, color: V.muted),
             keyboard: TextInputType.emailAddress,
             action: TextInputAction.next,
           ),
@@ -142,18 +144,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
           VField(
             controller: _user,
             hint: 'Username',
-            prefix: const Icon(VI.user, size: 20, color: V.muted),
+            prefix: Icon(VI.user, size: 20, color: V.muted),
             action: TextInputAction.next,
             onChanged: _onUser,
             error: _userErr,
-            suffix: _userOk == true ? const Icon(VI.check, size: 20, color: V.maroon) : null,
+            suffix: _userOk == true ? Icon(VI.check, size: 20, color: V.maroon) : null,
           ),
           const SizedBox(height: 12),
           VField(
             controller: _pw,
-            hint: 'Password (min 6)',
+            hint: 'Password (min 8, letters + numbers)',
             obscure: !_show,
-            prefix: const Icon(VI.lock, size: 20, color: V.muted),
+            prefix: Icon(VI.lock, size: 20, color: V.muted),
             action: TextInputAction.done,
             onSubmitted: (_) => _signup(),
             suffix: GestureDetector(
@@ -186,6 +188,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 }
 
+/// Password rule (Supabase Auth settings me bhi minimum 8 rakhein)
+String? passwordProblem(String pw) {
+  if (pw.length < 8) return 'Password must be at least 8 characters.';
+  if (!RegExp(r'[A-Za-z]').hasMatch(pw) || !RegExp(r'[0-9]').hasMatch(pw)) {
+    return 'Use both letters and numbers in your password.';
+  }
+  return null;
+}
+
+/// Sign up ke baad: email me aaya 6-digit code yahan daalo (link kholne ki zaroorat nahi).
+/// Code sahi hote hi user login ho jata hai aur router khud profile setup par le jata hai.
 class CheckEmailScreen extends StatefulWidget {
   final String email;
   const CheckEmailScreen({super.key, required this.email});
@@ -194,16 +207,50 @@ class CheckEmailScreen extends StatefulWidget {
 }
 
 class _CheckEmailScreenState extends State<CheckEmailScreen> {
+  final _code = TextEditingController();
   bool _sending = false;
+  bool _verifying = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
   Future<void> _resend() async {
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _err = null;
+    });
     try {
       await AuthRepo().resendConfirmation(widget.email);
-      if (mounted) toast(context, 'Email sent again.');
+      if (mounted) toast(context, 'New code sent.');
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e), error: true);
+      if (mounted) setState(() => _err = friendlyError(e));
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    final c = _code.text.trim();
+    if (!RegExp(r'^[0-9]{6,8}$').hasMatch(c)) {
+      setState(() => _err = 'Enter the 6-digit code from your email.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _verifying = true;
+      _err = null;
+    });
+    try {
+      await AuthRepo().verifySignupCode(widget.email, c);
+      // session mil gaya: router khud /setup par bhej dega
+    } catch (e) {
+      if (mounted) setState(() => _err = 'That code is wrong or expired. Check the latest email or send a new code.');
+    } finally {
+      if (mounted) setState(() => _verifying = false);
     }
   }
 
@@ -211,11 +258,29 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       title: 'Check your email',
-      subtitle: 'We sent a confirmation link to\n${widget.email}',
+      subtitle: 'We sent a 6-digit code to\n${widget.email}\nEnter it below. (Check Spam too.)',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PillButton('RESEND EMAIL', loading: _sending, outline: true, onPressed: _resend),
+          VField(
+            controller: _code,
+            hint: '6-digit code',
+              maxLength: 10,
+              formatters: [FilteringTextInputFormatter.digitsOnly],
+            prefix: Icon(VI.lock, size: 20, color: V.muted),
+            keyboard: TextInputType.number,
+            action: TextInputAction.done,
+            onSubmitted: (_) => _verify(),
+          ),
+          const SizedBox(height: 14),
+          if (_err != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(_err!, textAlign: TextAlign.center, style: ts(11.5, color: V.maroon)),
+            ),
+          PillButton('VERIFY EMAIL', loading: _verifying, onPressed: _verify),
+          const SizedBox(height: 10),
+          PillButton('SEND A NEW CODE', loading: _sending, outline: true, onPressed: _resend),
           const SizedBox(height: 14),
           Center(child: TextLink('BACK TO LOG IN', onTap: () => context.go('/login'))),
         ],

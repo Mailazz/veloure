@@ -3,33 +3,49 @@ import 'dart:typed_data';
 import '../core/data.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/env.dart';
+import '../core/media.dart' show mimeFor, makeThumbnail;
 import 'models.dart';
 
 String get myId => db.auth.currentUser?.id ?? '';
 
+/// v15: doosre users ke sirf ye public columns padhe ja sakte hain (role, is_banned, email wagera server par band).
+const kPublicProfileCols =
+    'id, username, full_name, avatar_url, bio, city, id_verified, is_verified, rating_avg, rating_count, created_at, completed_rentals, is_trusted';
+
 const _listingSelect =
-    '*, listing_media(*), profiles!listings_owner_id_fkey(id, username, full_name, avatar_url, rating_avg, rating_count, id_verified, phone_verified, email_verified, city, created_at, bio, setup_done, is_verified, is_trusted, completed_rentals, is_banned, role, pro_until)';
+    '*, listing_media(*), profiles!listings_owner_id_fkey($kPublicProfileCols)';
+
+/// Login par email abhi verify nahi hua (Supabase "Confirm email" ON hai).
+class EmailNotConfirmed implements Exception {
+  final String email;
+  EmailNotConfirmed(this.email);
+  @override
+  String toString() => 'Please verify your email first. We sent a 6-digit code to $email.';
+}
 
 class AuthRepo {
+  /// Login sirf email se (username se email dhoondne wala resolve_login hata diya gaya,
+  /// woh kisi ka bhi email leak karta tha). Naam wahi rakha hai taake screens na tootein.
   Future<void> signInEmailOrUsername(String identifier, String password) async {
-    var email = identifier.trim();
+    final email = identifier.trim();
     if (!email.contains('@')) {
-      final r = await db.rpc('resolve_login', params: {'identifier': email});
-      if (r == null || r.toString().isEmpty) {
-        throw Exception('No account found with this username.');
-      }
-      email = r.toString();
+      throw Exception('Please log in with your email address.');
     }
     try {
       await db.auth.signInWithPassword(email: email, password: password);
     } on AuthException catch (e) {
-      if (e.message.toLowerCase().contains('invalid')) {
-        throw Exception('Wrong email/username or password.');
+      final m = e.message.toLowerCase();
+      if (m.contains('not confirmed')) {
+        throw EmailNotConfirmed(email);
+      }
+      if (m.contains('invalid')) {
+        throw Exception('Wrong email or password.');
       }
       rethrow;
     }
   }
 
+  /// true = seedha session mil gaya (email confirm OFF); false = email par code gaya
   Future<bool> signUp(String email, String password, String username) async {
     final r = await db.auth.signUp(
       email: email.trim(),
@@ -38,6 +54,17 @@ class AuthRepo {
     );
     return r.session != null;
   }
+
+  /// Sign up ke baad email me aaya 6-digit code. Sahi hone par user login ho jata hai.
+  Future<void> verifySignupCode(String email, String code) =>
+      db.auth.verifyOTP(email: email.trim(), token: code.trim(), type: OtpType.signup);
+
+  /// Phone verification: naye number par SMS code bhejo (Supabase Phone provider + SMS provider chahiye)
+  Future<void> sendPhoneCode(String e164) => db.auth.updateUser(UserAttributes(phone: e164));
+
+  /// SMS wala code verify. Kamyab hote hi server profile par phone_verified = true kar deta hai.
+  Future<void> verifyPhoneCode(String e164, String code) =>
+      db.auth.verifyOTP(phone: e164, token: code.trim(), type: OtpType.phoneChange);
 
   Future<bool> usernameAvailable(String u) async {
     final r = await db.rpc('username_available', params: {'u': u});
@@ -59,15 +86,46 @@ class AuthRepo {
 
   Future<void> signOut() => db.auth.signOut();
 
-  Future<void> deleteAccount() async {
-    await db.rpc('delete_my_account');
-    await db.auth.signOut();
+  /// Email + password wala account? (Google / Facebook wale ka password nahi hota)
+  bool get hasPassword {
+    final p = db.auth.currentUser?.appMetadata['providers'];
+    if (p is List) return p.contains('email');
+    return db.auth.currentUser?.appMetadata['provider'] == 'email';
+  }
+
+  String get myEmail => db.auth.currentUser?.email ?? '';
+
+  /// Google / Facebook users: delete se pehle email par 6-digit code
+  /// (Supabase "Magic Link" email template me {{ .Token }} hona chahiye)
+  Future<void> sendDeleteCode() =>
+      db.auth.signInWithOtp(email: myEmail, shouldCreateUser: false);
+
+  Future<void> verifyDeleteCode(String code) =>
+      db.auth.verifyOTP(email: myEmail, token: code.trim(), type: OtpType.email);
+
+  /// Server password khud check karta hai. Result: 'deleted' | 'wrong_password' | 'too_many' | 'need_code'
+  Future<String> deleteAccount({String? password}) async {
+    final r = await db.rpc('delete_my_account', params: {'p_password': password});
+    final res = r?.toString() ?? '';
+    if (res == 'deleted') {
+      try {
+        await db.auth.signOut();
+      } catch (_) {
+        // account pehle hi delete ho chuka, logout ka error ignore
+      }
+    }
+    return res;
   }
 }
 
 class ProfileRepo {
   Future<Profile?> get(String id) async {
-    final r = await db.from('profiles').select(kProfileCols).eq('id', id).maybeSingle();
+    // apni profile: poori (role, notif_prefs, phone_verified...) server function se
+    if (id == myId) {
+      final me = await db.rpc('my_profile');
+      return me is Map ? Profile.fromJson(Map<String, dynamic>.from(me)) : null;
+    }
+    final r = await db.from('profiles').select(kPublicProfileCols).eq('id', id).maybeSingle();
     return r == null ? null : Profile.fromJson(r);
   }
 
@@ -78,7 +136,7 @@ class ProfileRepo {
   Future<String> uploadAvatar(Uint8List bytes, String ext) async {
     final path = '$myId/avatar_${DateTime.now().millisecondsSinceEpoch}.$ext';
     await db.storage.from('avatars').uploadBinary(path, bytes,
-        fileOptions: FileOptions(contentType: 'image/$ext', upsert: true));
+        fileOptions: FileOptions(contentType: mimeFor(ext), upsert: true));
     final url = db.storage.from('avatars').getPublicUrl(path);
     await update({'avatar_url': url});
     return url;
@@ -107,7 +165,7 @@ class ProfileRepo {
     final rows = await db.from('blocks').select('blocked_id').eq('blocker_id', myId);
     final ids = (rows as List).map((e) => e['blocked_id'].toString()).toList();
     if (ids.isEmpty) return [];
-    final ps = await db.from('profiles').select(kProfileCols).inFilter('id', ids);
+    final ps = await db.from('profiles').select(kPublicProfileCols).inFilter('id', ids);
     return (ps as List).map((e) => Profile.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 
@@ -146,6 +204,7 @@ class SearchFilters {
   DateTime? from;
   DateTime? to;
   String sort;
+  bool verifiedOnly; // sirf CNIC verified sellers
   SearchFilters({
     this.q = '',
     this.types,
@@ -162,6 +221,7 @@ class SearchFilters {
     this.from,
     this.to,
     this.sort = 'newest',
+    this.verifiedOnly = false,
   })  : occasions = occasions ?? [],
         brands = brands ?? [],
         sizes = sizes ?? [],
@@ -185,6 +245,7 @@ class SearchFilters {
         from: from,
         to: to,
         sort: sort,
+        verifiedOnly: verifiedOnly,
       );
 
   int get activeCount {
@@ -200,6 +261,7 @@ class SearchFilters {
     if (cities.isNotEmpty) n++;
     if (min != null || max != null) n++;
     if (from != null && to != null) n++;
+    if (verifiedOnly) n++;
     return n;
   }
 }
@@ -246,7 +308,7 @@ class ListingRepo {
       ids.add(a == myId ? b : a);
     }
     if (ids.isEmpty) return [];
-    final ps = await db.from('profiles').select(kProfileCols).inFilter('id', ids.toList());
+    final ps = await db.from('profiles').select(kPublicProfileCols).inFilter('id', ids.toList());
     return (ps as List).map((e) => Profile.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 
@@ -263,7 +325,7 @@ class ListingRepo {
   }
 
   Future<SearchResult> search(SearchFilters f, {int offset = 0, int limit = 20}) async {
-    final r = await db.rpc('search_listing_ids', params: {
+    final r = await db.rpc('search_listing_ids_v12', params: {
       'p_q': f.q.trim().isEmpty ? null : f.q.trim(),
       'p_types': f.types,
       'p_category': f.category,
@@ -281,6 +343,7 @@ class ListingRepo {
       'p_sort': f.sort,
       'p_limit': limit,
       'p_offset': offset,
+      'p_verified_only': f.verifiedOnly,
     });
     final rows = (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     final ids = rows.map((e) => e['id'].toString()).toList();
@@ -378,19 +441,36 @@ class ListingRepo {
   }
 
   // ----- media -----
+  /// [hash] = media.dart ka look-alike hash (re-save ki hui chori ki photo bhi pakadta hai)
   Future<MediaItem> addMedia(String listingId, Uint8List bytes, String ext,
-      {required bool video, required int position}) async {
-    final path = '$myId/$listingId/${DateTime.now().millisecondsSinceEpoch}_$position.$ext';
+      {required bool video, required int position, String? hash}) async {
+    final base = '$myId/$listingId/${DateTime.now().millisecondsSinceEpoch}_$position';
+    final path = '$base.$ext';
     await db.storage.from('listing-media').uploadBinary(path, bytes,
-        fileOptions: FileOptions(contentType: video ? 'video/$ext' : 'image/$ext', upsert: true));
+        fileOptions: FileOptions(contentType: mimeFor(ext, video: video), upsert: true));
+    // v16: photo ke saath ~300px thumbnail bhi (cards / grid / chat isi ko load karte hain)
+    String? thumbPath;
+    if (!video) {
+      final thumb = await makeThumbnail(bytes);
+      if (thumb != null) {
+        try {
+          await db.storage.from('listing-media').uploadBinary('${base}_thumb.jpg', thumb,
+              fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+          thumbPath = '${base}_thumb.jpg';
+        } catch (_) {
+          // thumbnail upload fail: koi baat nahi, card full photo dikha dega
+        }
+      }
+    }
     final r = await db
         .from('listing_media')
         .insert({
           'listing_id': listingId,
           'kind': video ? 'video' : 'photo',
           'storage_path': path,
+          if (thumbPath != null) 'thumb_path': thumbPath,
           'position': position,
-          if (!video) 'file_hash': md5.convert(bytes).toString(),
+          if (!video) 'file_hash': hash ?? md5.convert(bytes).toString(),
         })
         .select()
         .single();
@@ -403,7 +483,7 @@ class ListingRepo {
     final others = await db.from('listing_media').select('id').eq('storage_path', m.storagePath).limit(1);
     if ((others as List).isEmpty) {
       try {
-        await db.storage.from('listing-media').remove([m.storagePath]);
+        await db.storage.from('listing-media').remove([m.storagePath, if (m.thumbPath != null) m.thumbPath!]);
       } catch (_) {}
     }
   }
@@ -519,7 +599,7 @@ class ChatRepo {
   Future<void> sendMedia(String convId, Uint8List bytes, String ext, {required bool video}) async {
     final path = '$convId/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await db.storage.from('chat-media').uploadBinary(path, bytes,
-        fileOptions: FileOptions(contentType: video ? 'video/$ext' : 'image/$ext'));
+        fileOptions: FileOptions(contentType: mimeFor(ext, video: video)));
     await db.from('messages').insert({
       'conversation_id': convId,
       'sender_id': myId,
@@ -551,6 +631,15 @@ class RentRepo {
       'note': note,
     });
   }
+
+  /// Rental agreement (v12): terms + dono ne kab accept kiya. Null = abhi agreement nahi bana.
+  Future<Map<String, dynamic>?> agreement(String requestId) async {
+    final r = await db.rpc('get_rental_agreement', params: {'p_request': requestId});
+    return r is Map ? Map<String, dynamic>.from(r) : null;
+  }
+
+  Future<void> acceptAgreement(String requestId) =>
+      db.rpc('accept_rental_agreement', params: {'p_request': requestId});
 
   Future<void> setStatus(String id, String status, {String? reason}) async {
     await db.from('rent_requests').update({

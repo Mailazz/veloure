@@ -5,9 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/models.dart';
 import '../data/repos.dart';
 
-/// Router ko login / profile-setup status batata hai (refreshListenable).
+/// Router ko login / phone-verify / profile-setup status batata hai (refreshListenable).
+/// v11: email code ke baad phone (SMS code) verify lazmi, jab app_settings.phone_verification.required = true.
 class AuthNotifier extends ChangeNotifier {
   bool? setupDone;
+  bool? phoneOk; // false = pehle /verify-phone
   bool recovery = false;
   String? _uid;
   late final StreamSubscription<AuthState> _sub;
@@ -37,22 +39,37 @@ class AuthNotifier extends ChangeNotifier {
     if (uid == null) {
       _uid = null;
       setupDone = null;
+      phoneOk = null;
       notifyListeners();
       return;
     }
     if (_uid != uid) {
       _uid = uid;
       setupDone = null;
+      phoneOk = null;
       notifyListeners();
     }
-    if (setupDone == null) {
+    if (setupDone == null || phoneOk == null) {
       try {
         final Profile? p = await ProfileRepo().get(uid);
         setupDone = p?.setupDone ?? false;
+        var required = false;
+        try {
+          final s = await db.from('app_settings').select('value').eq('key', 'phone_verification').maybeSingle();
+          final v = s?['value'];
+          required = v is Map && v['enabled'] == true && v['required'] == true;
+        } catch (_) {}
+        phoneOk = !required || (p?.phoneVerified ?? false) || p?.role == 'admin';
       } catch (_) {
-        setupDone = true; // network issue: user ko atakao mat
+        setupDone = true; // network issue: user ko atakao mat (server phir bhi check karta hai)
+        phoneOk = true;
       }
     }
+    notifyListeners();
+  }
+
+  void markPhoneVerified() {
+    phoneOk = true;
     notifyListeners();
   }
 

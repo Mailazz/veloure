@@ -77,14 +77,14 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
           ListTile(
-              leading: const Icon(VI.flag, color: V.maroon),
+              leading: Icon(VI.flag, color: V.maroon),
               title: Text('Report user', style: ts(13.5)),
               onTap: () {
                 Navigator.pop(c);
                 showReportSheet(context, 'user', widget.id);
               }),
           ListTile(
-              leading: const Icon(VI.block, color: V.maroon),
+              leading: Icon(VI.block, color: V.maroon),
               title: Text('Block', style: ts(13.5)),
               onTap: () async {
                 Navigator.pop(c);
@@ -103,10 +103,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
-          ScreenTitle('', actions: [if (!mine && _p != null) IconButton(onPressed: _menu, icon: const Icon(VI.more, color: V.maroon))]),
+          ScreenTitle('', actions: [if (!mine && _p != null) IconButton(onPressed: _menu, icon: Icon(VI.more, color: V.maroon))]),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                ? Center(child: CircularProgressIndicator(color: V.maroon))
                 : _err != null
                     ? ErrorState(_err!, onRetry: _load)
                     : RefreshIndicator(
@@ -147,13 +147,14 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                               if (!mine) SizedBox(width: 200, child: PillButton('MESSAGE', height: 46, loading: _busy, onPressed: _message)),
                             ]),
                           ),
-                          Heading('Listings', trailing: '${_listings.length}'),
+                          // CustomScrollView ke andar sirf sliver aa sakta hai, is liye Heading ko SliverToBoxAdapter me lapeta
+                          SliverToBoxAdapter(child: Heading('Listings', trailing: '${_listings.length}')),
                           if (_listings.isEmpty)
                             const SliverToBoxAdapter(child: SizedBox(height: 160, child: EmptyState('No active listings.')))
                           else
                             SliverListingGrid(_listings),
                           if (_reviews.isNotEmpty) ...[
-                            const Heading('Reviews'),
+                            const SliverToBoxAdapter(child: Heading('Reviews')),
                             SliverList(
                               delegate: SliverChildBuilderDelegate((c, i) => ReviewTile(_reviews[i]), childCount: _reviews.length.clamp(0, 3)),
                             ),

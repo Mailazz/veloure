@@ -90,7 +90,7 @@ class _PaymentProofFormState extends ConsumerState<PaymentProofForm> {
   Widget build(BuildContext context) {
     final sa = ref.watch(settingsP);
     return sa.when(
-      loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: V.maroon))),
+      loading: () => Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: V.maroon))),
       error: (e, _) => ErrorState(friendlyError(e), onRetry: () => ref.invalidate(settingsP)),
       data: (s) {
         if (!s.hasPaymentNumber) {
@@ -148,7 +148,7 @@ class _PaymentProofFormState extends ConsumerState<PaymentProofForm> {
               clipBehavior: Clip.antiAlias,
               child: _shot == null
                   ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(VI.image, color: V.maroon, size: 26),
+                      Icon(VI.image, color: V.maroon, size: 26),
                       const SizedBox(height: 6),
                       Text('Add payment screenshot', style: ts(12, w: FontWeight.w400, color: V.muted)),
                     ])

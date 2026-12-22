@@ -93,7 +93,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
               decoration: BoxDecoration(color: V.fill, borderRadius: BorderRadius.circular(16)),
               clipBehavior: Clip.antiAlias,
               child: p == null
-                  ? const Center(child: Icon(VI.camera, color: V.maroon, size: 26))
+                  ? Center(child: Icon(VI.camera, color: V.maroon, size: 26))
                   : SizedBox.expand(child: Image.memory(p.bytes, fit: BoxFit.cover)),
             ),
             const SizedBox(height: 6),
@@ -114,13 +114,13 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
 
     Widget body;
     if (_loading) {
-      body = const Center(child: CircularProgressIndicator(color: V.maroon));
+      body = Center(child: CircularProgressIndicator(color: V.maroon));
     } else if (_err != null) {
       body = ErrorState(_err!, onRetry: _load);
     } else if (verified) {
       body = ListView(padding: const EdgeInsets.all(24), children: [
         const SizedBox(height: 20),
-        const Center(child: Icon(VI.shield, size: 56, color: V.maroon)),
+        Center(child: Icon(VI.shield, size: 56, color: V.maroon)),
         const SizedBox(height: 16),
         Center(child: Text('You are verified', style: ts(18, w: FontWeight.w500))),
         const SizedBox(height: 8),
@@ -132,7 +132,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
     } else if (pending) {
       body = ListView(padding: const EdgeInsets.all(24), children: [
         const SizedBox(height: 20),
-        const Center(child: Icon(VI.clock, size: 52, color: V.maroon)),
+        Center(child: Icon(VI.clock, size: 52, color: V.maroon)),
         const SizedBox(height: 16),
         Center(child: Text('We are reviewing your request', style: ts(16, w: FontWeight.w500))),
         const SizedBox(height: 10),

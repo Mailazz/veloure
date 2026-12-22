@@ -92,8 +92,8 @@ class _SocialButtonsState extends State<SocialButtons> with WidgetsBindingObserv
   Widget _btn(String label, String asset, OAuthProvider p) {
     final loading = _busy == p;
     return Material(
-      color: Colors.white,
-      shape: const StadiumBorder(side: BorderSide(color: V.chipBorder)),
+      color: V.bg,
+      shape: StadiumBorder(side: BorderSide(color: V.chipBorder)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: _busy != null ? null : () => _go(p),
@@ -102,7 +102,7 @@ class _SocialButtonsState extends State<SocialButtons> with WidgetsBindingObserv
           width: double.infinity,
           child: Center(
             child: loading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2, color: V.maroon))

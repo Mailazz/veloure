@@ -80,7 +80,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> with SingleTickerPr
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : _received == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : TabBarView(controller: _tc, children: [
                         _list(_received!, true),
                         _list(_sent!, false),
@@ -113,7 +113,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> with SingleTickerPr
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: r.status == 'pending' && received ? V.pinkCard : Colors.white,
+                        color: r.status == 'pending' && received ? V.pinkCard : V.bg,
                         border: Border.all(color: r.status == 'pending' && received ? V.chipBorder : V.divider),
                         borderRadius: BorderRadius.circular(18),
                       ),
@@ -131,7 +131,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> with SingleTickerPr
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(color: active ? V.maroon : V.fill, borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(color: active ? V.brand : V.fill, borderRadius: BorderRadius.circular(12)),
                           child: Text(r.status.replaceAll('_', ' ').toUpperCase(), style: ts(8, w: FontWeight.w600, ls: 1, color: active ? Colors.white : V.muted)),
                         ),
                       ]),

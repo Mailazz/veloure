@@ -7,8 +7,6 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import '../../data/v4.dart';
-import '../../core/widgets/status.dart';
 
 /// Photo par chhota patla RENT / SALE / RENT · SALE label.
 class ModeLabel extends StatelessWidget {
@@ -20,7 +18,7 @@ class ModeLabel extends StatelessWidget {
       : Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.88),
+            color: V.bg.withOpacity(0.88),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(text, style: ts(6.5, w: FontWeight.w300, ls: 1.2, color: V.maroon)),
@@ -64,7 +62,7 @@ class HeartButton extends ConsumerWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle),
+        decoration: BoxDecoration(color: V.bg.withOpacity(0.9), shape: BoxShape.circle),
         child: Icon(fav ? VI.heartFill : VI.heart, size: size * 0.52, color: V.maroon),
       ),
     );

@@ -106,7 +106,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     return Scaffold(
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: V.maroon))
+            ? Center(child: CircularProgressIndicator(color: V.maroon))
             : SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(26, 24, 26, 32),
                 child: Column(
@@ -149,7 +149,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                           height: 24,
                           margin: const EdgeInsets.only(top: 1),
                           decoration: BoxDecoration(
-                            color: _agree ? V.maroon : Colors.white,
+                            color: _agree ? V.brand : V.bg,
                             borderRadius: BorderRadius.circular(7),
                             border: Border.all(color: V.maroon, width: 1.6),
                           ),
@@ -205,7 +205,7 @@ class _CityPicker extends StatelessWidget {
           hint: Text('City', style: ts(12.5, w: FontWeight.w300, color: V.muted)),
           style: ts(13),
           borderRadius: BorderRadius.circular(14),
-          dropdownColor: Colors.white,
+          dropdownColor: V.bg,
           items: [for (final c in kCities) DropdownMenuItem(value: c, child: Text(c, style: ts(13)))],
           onChanged: onChanged,
         ),

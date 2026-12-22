@@ -11,7 +11,6 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/safety.dart';
 import '../../data/models.dart';
 import '../../data/repos.dart';
-import '../../data/providers.dart';
 import '../../data/v4.dart';
 import '../../core/widgets/status.dart';
 import 'availability_calendar.dart';
@@ -82,6 +81,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
   Future<void> _message() async {
     final l = _l!;
+    if (!await ensureSafetyTipsSeen(context)) return; // pehli deal se pehle ek dafa safety tips
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final cid = await ChatRepo().start(listingId: l.id);
@@ -105,6 +106,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       return;
     }
     final total = days * (l.rentPrice ?? 0);
+    if (!await ensureSafetyTipsSeen(context)) return; // pehli deal se pehle ek dafa safety tips
+    if (!mounted) return;
     final ok = await confirmDialog(context,
         title: 'Send rent request?',
         message:
@@ -127,27 +130,19 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
   }
 
-  /// Listing ka chhota text, WhatsApp ya copy ke liye
-  String _shareText() {
-    final l = _l!;
-    final price = [
-      if (l.isForRent && l.rentPrice != null) '${money(l.rentPrice)} / day',
-      if (l.isForSale && l.salePrice != null) money(l.salePrice),
-    ].join(' or ');
-    final where = (l.city ?? '').isNotEmpty ? ' in ${l.city}' : '';
-    return '${l.title}${price.isEmpty ? '' : ' - $price'}$where. See it on Veloure: https://mailazz.github.io/veloure/';
-  }
+  /// Share me sirf link jata hai (title/price ka text nahi).
+  static const kShareLink = 'https://mailazz.github.io/veloure/';
 
   void _share() {
     if (_l == null) return;
-    final text = _shareText();
+    const text = kShareLink;
     showModalBottomSheet(
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
           ListTile(
-            leading: const Icon(VI.share, color: V.maroon),
+            leading: Icon(VI.share, color: V.maroon),
             title: Text('Share on WhatsApp', style: ts(13.5)),
             onTap: () async {
               Navigator.pop(c);
@@ -157,12 +152,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             },
           ),
           ListTile(
-            leading: const Icon(VI.list, color: V.maroon),
-            title: Text('Copy text', style: ts(13.5)),
+            leading: Icon(VI.list, color: V.maroon),
+            title: Text('Copy link', style: ts(13.5)),
             onTap: () async {
               Navigator.pop(c);
               await Clipboard.setData(ClipboardData(text: text));
-              if (mounted) toast(context, 'Copied. Paste it anywhere.');
+              if (mounted) toast(context, 'Link copied.');
             },
           ),
           const SizedBox(height: 8),
@@ -179,7 +174,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
           ListTile(
-            leading: const Icon(VI.flag, color: V.maroon),
+            leading: Icon(VI.flag, color: V.maroon),
             title: Text('Report listing', style: ts(13.5)),
             onTap: () {
               Navigator.pop(c);
@@ -187,7 +182,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             },
           ),
           ListTile(
-            leading: const Icon(VI.block, color: V.maroon),
+            leading: Icon(VI.block, color: V.maroon),
             title: Text('Block ${l.owner?.displayName ?? 'seller'}', style: ts(13.5)),
             onTap: () async {
               Navigator.pop(c);
@@ -204,7 +199,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: V.maroon)));
+      return Scaffold(body: Center(child: CircularProgressIndicator(color: V.maroon)));
     }
     if (_err != null || _l == null) {
       return Scaffold(
@@ -226,7 +221,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             child: Stack(children: [
               Positioned.fill(
                 child: media.isEmpty
-                    ? Container(color: V.pinkCard, child: const Icon(VI.image, size: 48, color: V.chipBorder))
+                    ? Container(color: V.pinkCard, child: Icon(VI.image, size: 48, color: V.chipBorder))
                     : PageView.builder(
                         itemCount: media.length,
                         onPageChanged: (i) => setState(() => _page = i),
@@ -270,7 +265,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         width: i == _page ? 18 : 6,
                         height: 6,
                         decoration: BoxDecoration(
-                            color: i == _page ? V.maroon : Colors.white.withOpacity(0.85),
+                            color: i == _page ? V.brand : Colors.white.withOpacity(0.85),
                             borderRadius: BorderRadius.circular(3)),
                       ),
                   ]),
@@ -281,8 +276,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 bottom: 0,
                 child: Container(
                   height: 18,
-                  decoration: const BoxDecoration(
-                      color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+                  decoration: BoxDecoration(
+                      color: V.bg, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
                 ),
               ),
             ]),
@@ -414,7 +409,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           bottom: 0,
           child: Container(
             padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.of(context).padding.bottom),
-            decoration: BoxDecoration(color: Colors.white, boxShadow: [
+            decoration: BoxDecoration(color: V.bg, boxShadow: [
               BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 18, offset: const Offset(0, -4)),
             ]),
             child: _mine
@@ -450,7 +445,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         child: Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: V.bg.withOpacity(0.9), shape: BoxShape.circle),
           child: Icon(i, size: 22, color: V.maroon),
         ),
       );
@@ -515,7 +510,7 @@ class _SellerCard extends StatelessWidget {
                 ),
             ]),
           ),
-          const Icon(VI.forward, size: 18, color: V.muted),
+          Icon(VI.forward, size: 18, color: V.muted),
         ]),
       ),
     );

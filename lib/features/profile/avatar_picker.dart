@@ -109,9 +109,9 @@ class _AvatarPickerState extends State<AvatarPicker> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                    color: V.maroon,
+                    color: V.brand,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2.5)),
+                    border: Border.all(color: V.bg, width: 2.5)),
                 child: const Icon(VI.camera, size: 17, color: Colors.white),
               ),
             ),

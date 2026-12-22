@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/common.dart';
 
 /// Category ke hisaab se approximate size chart. Sirf rehnumai ke liye.
 Future<void> showSizeGuide(BuildContext context, String? category) {
@@ -58,7 +57,7 @@ class _SizeGuide extends StatelessWidget {
   Widget _table(List<String> head, List<List<String>> rows) {
     TableRow row(List<String> c, {bool header = false}) => TableRow(
           decoration: BoxDecoration(
-            border: const Border(bottom: BorderSide(color: V.divider)),
+            border: Border(bottom: BorderSide(color: V.divider)),
             color: header ? V.fill : null,
           ),
           children: [

@@ -43,7 +43,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         onTap: () => context.push(route),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: hot ? V.maroon : V.pinkCard, borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: hot ? V.brand : V.pinkCard, borderRadius: BorderRadius.circular(18)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(n, style: ts(26, w: FontWeight.w300, color: hot ? Colors.white : V.maroon)),
             const SizedBox(height: 2),
@@ -60,7 +60,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
             Icon(i, size: 22, color: V.maroon),
             const SizedBox(width: 16),
             Expanded(child: Text(t, style: ts(13.5))),
-            const Icon(VI.forward, size: 16, color: V.muted),
+            Icon(VI.forward, size: 16, color: V.muted),
           ]),
         ),
       );
@@ -81,7 +81,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
               color: V.maroon,
               onRefresh: () async => ref.refresh(adminDashP.future),
               child: d.when(
-                loading: () => const Center(child: CircularProgressIndicator(color: V.maroon)),
+                loading: () => Center(child: CircularProgressIndicator(color: V.maroon)),
                 error: (e, _) => ListView(children: [SizedBox(height: 300, child: ErrorState(friendlyError(e), onRetry: () => ref.invalidate(adminDashP)))]),
                 data: (m) {
                   int n(String k) => (m[k] as num?)?.toInt() ?? 0;

@@ -197,7 +197,7 @@ class _CamDialogState extends State<_CamDialog> {
   Widget build(BuildContext context) {
     final front = widget.cam.front;
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: V.bg,
       contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       content: SizedBox(
         width: 420,
@@ -211,7 +211,7 @@ class _CamDialogState extends State<_CamDialog> {
             Expanded(child: Text(front ? 'Front camera' : 'Back camera', style: ts(12, w: FontWeight.w500, color: V.muted))),
             TextButton.icon(
               onPressed: _rec ? null : _flip,
-              icon: const Icon(Icons.flip_camera_android_outlined, size: 18, color: V.maroon),
+              icon: Icon(Icons.flip_camera_android_outlined, size: 18, color: V.maroon),
               label: Text('SWITCH', style: ts(11.5, w: FontWeight.w600, ls: 1.5, color: V.maroon)),
             ),
           ]),

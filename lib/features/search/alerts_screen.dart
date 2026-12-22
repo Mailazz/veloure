@@ -55,7 +55,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : items == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : items.isEmpty
                         ? const EmptyState(
                             'No alerts yet.\nOpen Search, tap the filter icon, set what you want and choose "Save this search as an alert".',
@@ -63,17 +63,17 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         : ListView.separated(
                             padding: const EdgeInsets.only(bottom: 40),
                             itemCount: items.length,
-                            separatorBuilder: (_, __) => const Divider(height: 1, color: V.divider, indent: 20, endIndent: 20),
+                            separatorBuilder: (_, __) => Divider(height: 1, color: V.divider, indent: 20, endIndent: 20),
                             itemBuilder: (c, i) {
                               final a = items[i];
                               return ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-                                leading: const Icon(VI.bell, color: V.maroon),
+                                leading: Icon(VI.bell, color: V.maroon),
                                 title: Text((a['label'] ?? 'My alert').toString(), style: ts(13.5, w: FontWeight.w500)),
                                 subtitle: Text('We notify you when a new matching listing goes live.',
                                     style: ts(11, w: FontWeight.w300, color: V.muted)),
                                 trailing: IconButton(
-                                  icon: const Icon(VI.trash, size: 20, color: V.muted),
+                                  icon: Icon(VI.trash, size: 20, color: V.muted),
                                   onPressed: () => _delete(a['id'].toString()),
                                 ),
                               );

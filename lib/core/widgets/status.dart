@@ -87,7 +87,7 @@ class TrustBadges extends StatelessWidget {
     Widget chip(String t, {bool filled = false, IconData? icon}) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-              color: filled ? V.maroon : V.pinkCard, borderRadius: BorderRadius.circular(20)),
+              color: filled ? V.brand : V.pinkCard, borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) Icon(icon, size: 12, color: filled ? Colors.white : V.maroon),
             if (icon != null) const SizedBox(width: 4),
@@ -112,7 +112,7 @@ class FeaturedTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: V.maroon, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: V.brand, borderRadius: BorderRadius.circular(8)),
         child: Text('FEATURED', style: ts(8.5, w: FontWeight.w600, ls: 1.4, color: Colors.white)),
       );
 }

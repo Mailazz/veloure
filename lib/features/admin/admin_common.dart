@@ -51,7 +51,7 @@ class _SignedImageState extends State<SignedImage> {
   @override
   Widget build(BuildContext context) {
     final box = widget.size;
-    if (_fail) return Container(width: box, height: box, color: V.fill, child: const Icon(VI.warning, color: V.muted));
+    if (_fail) return Container(width: box, height: box, color: V.fill, child: Icon(VI.warning, color: V.muted));
     if (_url == null) return Skeleton(width: box, height: box, radius: 12);
     return GestureDetector(
       onTap: () => showDialog(

@@ -88,7 +88,7 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> with Single
                     onTap: () => Navigator.pop(c, p.id),
                   ),
                 ListTile(
-                  leading: const Icon(VI.tag, color: V.maroon),
+                  leading: Icon(VI.tag, color: V.maroon),
                   title: Text('Sold elsewhere / someone else', style: ts(13.5)),
                   onTap: () => Navigator.pop(c, ''),
                 ),
@@ -161,7 +161,7 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> with Single
             child: _err != null
                 ? ErrorState(_err!, onRetry: _load)
                 : _all == null
-                    ? const Center(child: CircularProgressIndicator(color: V.maroon))
+                    ? Center(child: CircularProgressIndicator(color: V.maroon))
                     : TabBarView(controller: _tc, children: [
                         _list(['active', 'on_rent'], 'You have no active listings.', true),
                         _list(['paused'], 'No paused listings.', false),
@@ -209,14 +209,14 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> with Single
                             _chip(l.status == 'on_rent' ? 'ON RENT' : l.status.toUpperCase()),
                             const SizedBox(width: 8),
                             if (l.status == 'active' || l.status == 'on_rent') ...[
-                              const Icon(VI.eye, size: 14, color: V.muted),
+                              Icon(VI.eye, size: 14, color: V.muted),
                               const SizedBox(width: 4),
                               Text('${l.viewsCount}', style: ts(10.5, w: FontWeight.w300, color: V.muted)),
                             ],
                           ]),
                         ]),
                       ),
-                      IconButton(onPressed: () => _menu(l), icon: const Icon(VI.more, color: V.maroon)),
+                      IconButton(onPressed: () => _menu(l), icon: Icon(VI.more, color: V.maroon)),
                     ]),
                   ),
                 );

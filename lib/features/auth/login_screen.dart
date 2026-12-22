@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final id = _id.text.trim();
     final pw = _pw.text;
     if (id.isEmpty || pw.isEmpty) {
-      setState(() => _err = 'Enter your email or username and password.');
+      setState(() => _err = 'Enter your email and password.');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -53,6 +53,12 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthRepo().signInEmailOrUsername(id, pw);
       // router khud home par bhej dega
+    } on EmailNotConfirmed catch (e) {
+      // Email abhi verify nahi hua: naya code bhejo aur code wali screen kholo
+      try {
+        await AuthRepo().resendConfirmation(e.email);
+      } catch (_) {}
+      if (mounted) context.go('/check-email?email=${Uri.encodeComponent(e.email)}');
     } catch (e) {
       if (mounted) setState(() => _err = friendlyError(e));
     } finally {
@@ -70,8 +76,8 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           VField(
             controller: _id,
-            hint: 'Email or username',
-            prefix: const Icon(VI.user, size: 20, color: V.muted),
+            hint: 'Email',
+            prefix: Icon(VI.mail, size: 20, color: V.muted),
             keyboard: TextInputType.emailAddress,
             action: TextInputAction.next,
           ),
@@ -80,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
             controller: _pw,
             hint: 'Password',
             obscure: !_show,
-            prefix: const Icon(VI.lock, size: 20, color: V.muted),
+            prefix: Icon(VI.lock, size: 20, color: V.muted),
             action: TextInputAction.done,
             onSubmitted: (_) => _login(),
             suffix: GestureDetector(

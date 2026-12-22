@@ -76,10 +76,10 @@ class _RentalChecksSectionState extends State<RentalChecksSection> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
-          ListTile(leading: const Icon(VI.camera, color: V.maroon), title: Text('Take a photo', style: ts(13.5)), onTap: () => Navigator.pop(c, 'cam')),
-          ListTile(leading: const Icon(VI.video, color: V.maroon), title: Text('Record a video', style: ts(13.5)), onTap: () => Navigator.pop(c, 'vid')),
-          ListTile(leading: const Icon(VI.image, color: V.maroon), title: Text('Choose photos from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'gal')),
-          ListTile(leading: const Icon(VI.video, color: V.maroon), title: Text('Choose a video from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'galvid')),
+          ListTile(leading: Icon(VI.camera, color: V.maroon), title: Text('Take a photo', style: ts(13.5)), onTap: () => Navigator.pop(c, 'cam')),
+          ListTile(leading: Icon(VI.video, color: V.maroon), title: Text('Record a video', style: ts(13.5)), onTap: () => Navigator.pop(c, 'vid')),
+          ListTile(leading: Icon(VI.image, color: V.maroon), title: Text('Choose photos from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'gal')),
+          ListTile(leading: Icon(VI.video, color: V.maroon), title: Text('Choose a video from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'galvid')),
           const SizedBox(height: 8),
         ]),
       ),
@@ -166,7 +166,7 @@ class _RentalChecksSectionState extends State<RentalChecksSection> {
                 child: Container(
                   width: 22,
                   height: 22,
-                  decoration: BoxDecoration(color: V.maroon, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+                  decoration: BoxDecoration(color: V.brand, shape: BoxShape.circle, border: Border.all(color: V.bg, width: 1.5)),
                   child: const Icon(VI.close, size: 12, color: Colors.white),
                 ),
               ),
@@ -209,13 +209,13 @@ class _RentalChecksSectionState extends State<RentalChecksSection> {
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: V.divider)),
+      decoration: BoxDecoration(color: V.bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: V.divider)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(VI.camera, size: 16, color: V.maroon),
+          Icon(VI.camera, size: 16, color: V.maroon),
           const SizedBox(width: 8),
           Expanded(child: Text('Condition proof', style: ts(12, w: FontWeight.w500))),
-          if (_busy) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: V.maroon)),
+          if (_busy) SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: V.maroon)),
         ]),
         const SizedBox(height: 4),
         Text('Both of you can add photos or videos. You can only remove what you added. This protects both of you.',
@@ -226,11 +226,11 @@ class _RentalChecksSectionState extends State<RentalChecksSection> {
         _group('received', 'Received', 'Renter: record an unboxing video when you receive it (very useful for courier).', st != 'accepted'),
         const SizedBox(height: 12),
         _group('after', 'After return', 'Show the condition when it comes back.', st != 'accepted'),
-        const Divider(height: 22, color: V.divider),
+        Divider(height: 22, color: V.divider),
         GestureDetector(
           onTap: () => context.push('/problem/${widget.requestId}'),
           child: Row(children: [
-            const Icon(VI.flag, size: 15, color: V.muted),
+            Icon(VI.flag, size: 15, color: V.muted),
             const SizedBox(width: 8),
             Text('Report a problem', style: ts(11.5, w: FontWeight.w400, color: V.muted)),
           ]),

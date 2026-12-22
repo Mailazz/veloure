@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'core/auth_state.dart';
 import 'core/theme.dart';
+import 'features/admin/admin_dispute_evidence.dart';
 import 'features/admin/admin_home.dart';
 import 'features/admin/admin_lists.dart';
 import 'features/admin/admin_queue.dart';
@@ -17,6 +18,7 @@ import 'features/auth/forgot_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/setup_screen.dart';
 import 'features/auth/signup_screen.dart';
+import 'features/auth/verify_phone_screen.dart';
 import 'features/chats/chat_room.dart';
 import 'features/chats/inbox_screen.dart';
 import 'features/create/create_screen.dart';
@@ -59,9 +61,11 @@ final GoRouter appRouter = GoRouter(
     }
     if (!a.loggedIn) return _publicPaths.contains(loc) ? null : '/login';
     if (a.recovery) return loc == '/reset-password' ? null : '/reset-password';
-    if (a.setupDone == null) return loc == '/splash' ? null : '/splash';
+    if (a.setupDone == null || a.phoneOk == null) return loc == '/splash' ? null : '/splash';
+    // v11: email ke baad phone (SMS code) verify, phir profile setup
+    if (a.phoneOk == false) return loc == '/verify-phone' ? null : '/verify-phone';
     if (a.setupDone == false) return loc == '/setup' ? null : '/setup';
-    if (_publicPaths.contains(loc) || loc == '/' || loc == '/splash' || loc == '/setup' || loc == '/reset-password') {
+    if (_publicPaths.contains(loc) || loc == '/' || loc == '/splash' || loc == '/setup' || loc == '/reset-password' || loc == '/verify-phone') {
       return '/home';
     }
     return null;
@@ -88,6 +92,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/reset-password', builder: (c, s) => const ResetPasswordScreen()),
     GoRoute(path: '/check-email', builder: (c, s) => CheckEmailScreen(email: s.uri.queryParameters['email'] ?? '')),
     GoRoute(path: '/setup', builder: (c, s) => const SetupScreen()),
+    GoRoute(path: '/verify-phone', builder: (c, s) => const VerifyPhoneScreen()),
     StatefulShellRoute.indexedStack(
       builder: (c, s, shell) => AppShell(shell: shell),
       branches: [
@@ -124,6 +129,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/admin/users', builder: (c, s) => const AdminUsersScreen()),
     GoRoute(path: '/admin/listings', builder: (c, s) => AdminListingsScreen(status: s.uri.queryParameters['status'])),
     GoRoute(path: '/admin/settings', builder: (c, s) => const AdminSettingsScreen()),
+    GoRoute(path: '/admin/dispute/:id', builder: (c, s) => AdminDisputeEvidenceScreen(disputeId: s.pathParameters['id']!)),
     GoRoute(path: '/admin/audit', builder: (c, s) => const AdminAuditScreen()),
     GoRoute(path: '/legal/:kind', builder: (c, s) => LegalScreen(kind: s.pathParameters['kind']!)),
   ],
@@ -137,7 +143,7 @@ class _Splash extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('VELOURE', style: ts(22, w: FontWeight.w600, ls: 8, color: V.maroon)),
             const SizedBox(height: 22),
-            const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: V.maroon)),
+            SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: V.maroon)),
           ]),
         ),
       );
@@ -174,7 +180,7 @@ class _StartState extends State<_Start> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final fade = CurvedAnimation(parent: _c, curve: Curves.easeOut);
     return Scaffold(
-      backgroundColor: const Color(0xFFFDEAEE),
+      backgroundColor: V.dark ? V.bg : const Color(0xFFFDEAEE),
       body: Center(
         child: FadeTransition(
           opacity: fade,

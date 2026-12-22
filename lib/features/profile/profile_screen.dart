@@ -33,14 +33,15 @@ class ProfileScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 120),
           children: [
             ScreenTitle('My profile', back: false, actions: [
+              ThemeToggleButton(color: V.ink), // Light <-> Dark
               IconButton(
                 onPressed: () => context.push('/settings'),
-                icon: const Icon(VI.gear, color: V.ink, size: 27),
+                icon: Icon(VI.gear, color: V.ink, size: 27),
               ),
               const SizedBox(width: 8),
             ]),
             pa.when(
-              loading: () => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: V.maroon))),
+              loading: () => Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: V.maroon))),
               error: (e, _) => SizedBox(height: 240, child: ErrorState(friendlyError(e), onRetry: () => ref.invalidate(myProfileP))),
               data: (p) {
                 if (p == null) return const SizedBox.shrink();
@@ -85,7 +86,7 @@ class ProfileScreen extends ConsumerWidget {
                       child: Text(p.bio!, style: ts(12, w: FontWeight.w300, h: 1.55)),
                     ),
                   const SizedBox(height: 14),
-                  const Divider(height: 1, color: V.divider, indent: 24, endIndent: 24),
+                  Divider(height: 1, color: V.divider, indent: 24, endIndent: 24),
                 ]);
               },
             ),
@@ -135,7 +136,7 @@ class ProfileScreen extends ConsumerWidget {
         onTap: tap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(color: highlight ? V.maroon : V.pinkCard, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: highlight ? V.brand : V.pinkCard, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(n, style: ts(20, w: FontWeight.w300, color: highlight ? Colors.white : V.maroon)),
             const SizedBox(height: 1),
@@ -152,7 +153,7 @@ class ProfileScreen extends ConsumerWidget {
             Icon(i, size: 20, color: V.maroon),
             const SizedBox(width: 14),
             Expanded(child: Text(t, style: ts(13.5, w: FontWeight.w400))),
-            const Icon(VI.forward, size: 16, color: V.muted),
+            Icon(VI.forward, size: 16, color: V.muted),
           ]),
         ),
       );

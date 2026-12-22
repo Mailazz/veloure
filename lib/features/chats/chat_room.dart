@@ -106,11 +106,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     super.dispose();
   }
 
-  static final _riskyWords = RegExp(
-      r'(advance|pehle paise|paise bhej|paisay bhej|send money|western union|account number|\biban\b|\botp\b|password|\bcvv\b|card number|\bcnic\b|easypaisa|jazzcash|bank transfer)',
-      caseSensitive: false);
-  static final _longDigits = RegExp(r'\d{12,}');
-  bool _looksRisky(String t) => _riskyWords.hasMatch(t) || _longDigits.hasMatch(t.replaceAll(RegExp(r'[\s-]'), ''));
+  // lafzon ki list ab core/widgets/safety.dart me hai (dono taraf ki warning ek hi list se)
+  bool _looksRisky(String t) => looksRisky(t);
 
   Future<void> _send() async {
     final t = _text.text.trim();
@@ -141,9 +138,14 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
-          ListTile(leading: const Icon(VI.camera, color: V.maroon), title: Text('Camera', style: ts(13.5)), onTap: () => Navigator.pop(c, 'camera')),
-          ListTile(leading: const Icon(VI.image, color: V.maroon), title: Text('Photo from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'gallery')),
-          ListTile(leading: const Icon(VI.video, color: V.maroon), title: Text('Video from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'video')),
+          ListTile(leading: Icon(VI.camera, color: V.maroon), title: Text('Camera', style: ts(13.5)), onTap: () => Navigator.pop(c, 'camera')),
+          ListTile(leading: Icon(VI.image, color: V.maroon), title: Text('Photo from gallery', style: ts(13.5)), onTap: () => Navigator.pop(c, 'gallery')),
+          ListTile(
+              leading: Icon(VI.video, color: V.maroon),
+              title: Text('Video from gallery', style: ts(13.5)),
+              // v15: video ki location nahi hatti
+              subtitle: Text('Location in videos is not removed', style: ts(10.5, w: FontWeight.w300, color: V.muted)),
+              onTap: () => Navigator.pop(c, 'video')),
           const SizedBox(height: 8),
         ]),
       ),
@@ -194,28 +196,28 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
           const SizedBox(height: 8),
           if (isOwner && _listing != null && _listing!.isForSale && _listing!.status == 'active')
             ListTile(
-                leading: const Icon(VI.tag, color: V.maroon),
+                leading: Icon(VI.tag, color: V.maroon),
                 title: Text('Mark item as sold to ${_other?.displayName ?? 'them'}', style: ts(13.5)),
                 onTap: () {
                   Navigator.pop(c);
                   _markSold();
                 }),
           ListTile(
-              leading: const Icon(VI.user, color: V.maroon),
+              leading: Icon(VI.user, color: V.maroon),
               title: Text('View profile', style: ts(13.5)),
               onTap: () {
                 Navigator.pop(c);
                 context.push('/user/$_otherId');
               }),
           ListTile(
-              leading: const Icon(VI.flag, color: V.maroon),
+              leading: Icon(VI.flag, color: V.maroon),
               title: Text('Report user', style: ts(13.5)),
               onTap: () {
                 Navigator.pop(c);
                 showReportSheet(context, 'user', _otherId!);
               }),
           ListTile(
-              leading: const Icon(VI.block, color: V.maroon),
+              leading: Icon(VI.block, color: V.maroon),
               title: Text('Block', style: ts(13.5)),
               onTap: () async {
                 Navigator.pop(c);
@@ -236,7 +238,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   @override
   Widget build(BuildContext context) {
     if (_demo) return _DemoChat(id: widget.id);
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: V.maroon)));
+    if (_loading) return Scaffold(body: Center(child: CircularProgressIndicator(color: V.maroon)));
     if (_err != null) {
       return Scaffold(body: SafeArea(child: Column(children: [const ScreenTitle(''), Expanded(child: ErrorState(_err!, onRetry: _boot))])));
     }
@@ -249,7 +251,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
             child: Row(children: [
-              IconButton(onPressed: () => context.pop(), icon: const Icon(VI.back, color: V.maroon)),
+              IconButton(onPressed: () => context.pop(), icon: Icon(VI.back, color: V.maroon)),
               GestureDetector(
                 onTap: isSystem ? null : () => context.push('/user/$_otherId'),
                 child: isSystem
@@ -267,10 +269,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                     Text('${_other!.ratingAvg.toStringAsFixed(1)} rating', style: ts(10.5, w: FontWeight.w300, color: V.muted)),
                 ]),
               ),
-              if (!isSystem) IconButton(onPressed: _menu, icon: const Icon(VI.more, color: V.maroon)),
+              if (!isSystem) IconButton(onPressed: _menu, icon: Icon(VI.more, color: V.maroon)),
             ]),
           ),
-          const Divider(height: 1, color: V.divider),
+          Divider(height: 1, color: V.divider),
           if (!isSystem)
             GestureDetector(
               onTap: () => context.push('/safety'),
@@ -279,13 +281,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                 color: V.pinkCard,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                 child: Row(children: [
-                  const Icon(VI.shield, size: 14, color: V.maroon),
+                  Icon(VI.shield, size: 14, color: V.maroon),
                   const SizedBox(width: 8),
                   Expanded(child: Text('Veloure does not handle payments. Do not pay in advance to someone you have not met.', style: ts(10, w: FontWeight.w300, h: 1.35))),
                 ]),
               ),
             ),
-          if (_listing != null) _listingBar(_listing!),
+          // v13: listing card ab upar pinned nahi, messages ke saath neeche (list ke andar) dikhta hai
           if (_listing != null && !_reviewedSale)
             Container(
               width: double.infinity,
@@ -304,22 +306,26 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
               stream: _stream,
               builder: (c, snap) {
                 if (snap.hasError) return ErrorState(friendlyError(snap.error!), onRetry: () => setState(() => _stream = _repo.stream(widget.id)));
-                if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: V.maroon));
+                if (!snap.hasData) return Center(child: CircularProgressIndicator(color: V.maroon));
                 final msgs = snap.data!; // newest first
                 final unreadIn = msgs.where((m) => m.senderId != myId && m.readAt == null).length;
                 if (unreadIn > 0 && unreadIn != _lastUnreadMark) {
                   _lastUnreadMark = unreadIn;
                   _repo.markRead(widget.id).then((_) => ref.invalidate(convsP));
                 }
-                if (msgs.isEmpty) {
+                if (msgs.isEmpty && _listing == null) {
                   return EmptyState('Say hello to $name.', icon: VI.chat);
                 }
+                // reverse list: aakhri index sab se upar hota hai, yani listing card pehle message ke theek upar
+                final extra = _listing != null ? 1 : 0;
                 return ListView.builder(
                   controller: _scroll,
                   reverse: true,
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  itemCount: msgs.length,
-                  itemBuilder: (c, i) => _bubble(msgs[i], i + 1 < msgs.length ? msgs[i + 1] : null, msgs.length),
+                  itemCount: msgs.length + extra,
+                  itemBuilder: (c, i) => i == msgs.length
+                      ? _listingBar(_listing!)
+                      : _bubble(msgs[i], i + 1 < msgs.length ? msgs[i + 1] : null, msgs.length),
                 );
               },
             ),
@@ -336,11 +342,17 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     );
   }
 
-  Widget _listingBar(Listing l) => InkWell(
+  /// Jis item ke baare me baat ho rahi hai: chat ke andar ek card (messages ke saath)
+  Widget _listingBar(Listing l) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: V.pinkCard,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.push('/listing/${l.id}'),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: V.pinkCard,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(children: [
             ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(width: 38, height: 46, child: NetImage(l.coverUrl))),
             const SizedBox(width: 12),
@@ -354,16 +366,18 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             if (l.status == 'sold')
               Text('SOLD', style: ts(10, w: FontWeight.w600, ls: 2, color: V.maroon))
             else
-              const Icon(VI.forward, size: 16, color: V.muted),
+              Icon(VI.forward, size: 16, color: V.muted),
           ]),
+        ),
+          ),
         ),
       );
 
   Widget _composer() => Container(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: V.divider))),
+        decoration: BoxDecoration(color: V.bg, border: Border(top: BorderSide(color: V.divider))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          IconButton(onPressed: _sending ? null : _attach, icon: const Icon(VI.image, color: V.maroon, size: 26)),
+          IconButton(onPressed: _sending ? null : _attach, icon: Icon(VI.image, color: V.maroon, size: 26)),
           Expanded(
             child: Container(
               constraints: const BoxConstraints(minHeight: 46),
@@ -392,7 +406,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             child: Container(
               width: 46,
               height: 46,
-              decoration: const BoxDecoration(color: V.maroon, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: V.brand, shape: BoxShape.circle),
               child: _sending
                   ? const Padding(padding: EdgeInsets.all(13), child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(VI.send, color: Colors.white, size: 21),
@@ -458,7 +472,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: mine ? V.maroon : V.fill,
+          color: mine ? V.brand : V.fill,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),
@@ -475,6 +489,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           content,
+          // v12: unverified banda payment / advance ki baat kare to paane wale ko warning
+          if (!mine && m.kind == 'text' && _otherId != '00000000-0000-4000-8000-000000000001' &&
+              _other?.isVerified != true && looksRisky(m.body ?? ''))
+            const RiskyMessageWarning(),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 3, 4, 0),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -523,6 +541,7 @@ class _RentRequestCardState extends State<RentRequestCard> {
   bool _loaded = false;
   bool _busy = false;
   bool _reviewed = true;
+  Map<String, dynamic>? _ag; // v12 rental agreement
 
   @override
   void initState() {
@@ -543,8 +562,15 @@ class _RentRequestCardState extends State<RentRequestCard> {
       if (r != null && r.status == 'returned') {
         reviewed = await ReviewRepo().alreadyReviewed(rentRequestId: r.id);
       }
+      Map<String, dynamic>? ag;
+      if (r != null && (r.status == 'accepted' || r.status == 'on_rent' || r.status == 'returned')) {
+        try {
+          ag = await RentRepo().agreement(r.id);
+        } catch (_) {}
+      }
       if (mounted) setState(() {
         _r = r;
+        _ag = ag;
         _reviewed = reviewed;
         _loaded = true;
       });
@@ -601,7 +627,7 @@ class _RentRequestCardState extends State<RentRequestCard> {
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: done ? V.fill : V.maroon, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: done ? V.fill : V.brand, borderRadius: BorderRadius.circular(12)),
             child: Text(label, style: ts(8.5, w: FontWeight.w600, ls: 1.2, color: done ? V.muted : Colors.white)),
           ),
         ]),
@@ -620,6 +646,7 @@ class _RentRequestCardState extends State<RentRequestCard> {
         const SizedBox(height: 4),
         Text('Payment is arranged directly between you two. Veloure does not handle money.',
             style: ts(10, w: FontWeight.w300, color: V.muted, h: 1.4)),
+        if (_ag != null) _agreementBox(r),
         ..._actions(r, iAmOwner),
         if (r.status == 'returned' && !_reviewed)
           Padding(
@@ -628,6 +655,119 @@ class _RentRequestCardState extends State<RentRequestCard> {
           ),
         if (r.status == 'accepted' || r.status == 'on_rent' || r.status == 'returned')
           RentalChecksSection(requestId: r.id, status: r.status, ownerId: r.ownerId),
+      ]),
+    );
+  }
+
+  // ---------- v12: rental agreement ----------
+  bool _agreed(String k) => (_ag?[k] ?? '').toString().isNotEmpty;
+
+  String _agreementText() {
+    final t = Map<String, dynamic>.from((_ag?['terms'] as Map?) ?? {});
+    String d(dynamic v) {
+      try {
+        return dMonYear(parseDate(v.toString()));
+      } catch (_) {
+        return v?.toString() ?? '';
+      }
+    }
+
+    final photos = (t['before_photos'] is List) ? (t['before_photos'] as List).length : 0;
+    final deposit = (t['cash_deposit'] as num?) ?? 0;
+    return 'Item: ${t['title'] ?? ''}\n'
+        'Owner: ${t['owner'] ?? ''}\n'
+        'Renter: ${t['renter'] ?? ''}\n'
+        'Dates: ${d(t['start_date'])} to ${d(t['end_date'])} (${t['days'] ?? ''} days)\n'
+        'Rent: ${money(t['rent_per_day'] as num?)} per day, ${money(t['total_rent'] as num?)} in total\n'
+        'Security deposit (cash, paid directly): ${deposit > 0 ? money(deposit) : 'None'}\n'
+        'Handover: ${t['handover'] ?? 'As agreed in chat'}\n'
+        'Condition when listed: ${conditionLabel(t['condition']?.toString())}\n'
+        'Condition photos saved with this agreement: $photos\n\n'
+        'By tapping I AGREE we both agree that:\n'
+        '1. The renter returns the item on the end date in the same condition.\n'
+        '2. Rent and deposit are paid directly between us. Veloure does not take or hold any money.\n'
+        '3. The deposit is returned when the item comes back without damage.\n'
+        '4. Damage or late return is settled between us. This agreement, the condition photos and our chat are the record.\n'
+        '5. Veloure only keeps this record and is not a party to this deal.';
+  }
+
+  Future<void> _openAgreement(RentRequest r) async {
+    final iAmOwner = r.ownerId == myId;
+    final mineDone = _agreed(iAmOwner ? 'owner_accepted_at' : 'renter_accepted_at');
+    final canAgree = r.status == 'accepted' && !mineDone;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Rental agreement', style: ts(15, w: FontWeight.w600)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_agreementText(), style: ts(12, w: FontWeight.w300, h: 1.55)),
+            if (canAgree) ...[
+              const SizedBox(height: 10),
+              Text('Tip: add condition photos below first. Photos added before you agree are saved in the agreement.',
+                  style: ts(10.5, w: FontWeight.w400, color: V.maroon, h: 1.45)),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text('CLOSE', style: ts(11, w: FontWeight.w600, color: V.muted, ls: 1.5))),
+          if (canAgree)
+            TextButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text('I AGREE', style: ts(11, w: FontWeight.w600, color: V.maroon, ls: 1.5))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await RentRepo().acceptAgreement(r.id);
+      await _load();
+      widget.onChanged();
+      if (mounted) toast(context, 'You accepted the rental agreement.');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _agreementBox(RentRequest r) {
+    final owner = _agreed('owner_accepted_at');
+    final renter = _agreed('renter_accepted_at');
+    final iAmOwner = r.ownerId == myId;
+    final mineDone = iAmOwner ? owner : renter;
+    Widget who(String t, bool ok) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(children: [
+            Icon(ok ? VI.check : VI.clock, size: 14, color: ok ? V.maroon : V.muted),
+            const SizedBox(width: 6),
+            Text('$t: ${ok ? 'Agreed' : 'Not yet'}', style: ts(11, w: FontWeight.w400, color: ok ? V.ink : V.muted)),
+          ]),
+        );
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: V.bg, borderRadius: BorderRadius.circular(14), border: Border.all(color: V.chipBorder)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('RENTAL AGREEMENT', style: ts(10, w: FontWeight.w600, ls: 2, color: V.maroon)),
+        who(iAmOwner ? 'You (owner)' : 'Owner', owner),
+        who(iAmOwner ? 'Renter' : 'You (renter)', renter),
+        if (r.status == 'accepted' && !(owner && renter))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('Both of you must agree before the item is handed over.',
+                style: ts(10, w: FontWeight.w300, color: V.muted, h: 1.4)),
+          ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: PillButton(r.status == 'accepted' && !mineDone ? 'VIEW & AGREE' : 'VIEW AGREEMENT',
+                height: 40, outline: mineDone || r.status != 'accepted', onPressed: _busy ? null : () => _openAgreement(r)),
+          ),
+        ]),
       ]),
     );
   }
@@ -655,7 +795,7 @@ class _RentRequestCardState extends State<RentRequestCard> {
       final l = r.listing!;
       w.add(Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: V.chipBorder)),
+        decoration: BoxDecoration(color: V.bg, borderRadius: BorderRadius.circular(14), border: Border.all(color: V.chipBorder)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Liked it? You have had this for ${DateTime.now().difference(r.start).inDays} days.',
               style: ts(12, w: FontWeight.w500)),
@@ -741,7 +881,7 @@ class _DemoChat extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
             child: Row(children: [
-              IconButton(onPressed: () => context.pop(), icon: const Icon(VI.back, color: V.maroon)),
+              IconButton(onPressed: () => context.pop(), icon: Icon(VI.back, color: V.maroon)),
               Text(c.$1, style: ts(14, w: FontWeight.w600)),
             ]),
           ),
@@ -760,7 +900,7 @@ class _DemoChat extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
-                    decoration: BoxDecoration(color: m.$1 ? V.maroon : V.fill, borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(color: m.$1 ? V.brand : V.fill, borderRadius: BorderRadius.circular(18)),
                     child: Text(m.$2, style: ts(13, color: m.$1 ? Colors.white : V.ink, h: 1.4)),
                   ),
                 ),

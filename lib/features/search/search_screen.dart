@@ -204,7 +204,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 hint: 'Search dresses, brands, occasions',
                 radius: 25,
                 height: 48,
-                prefix: const Icon(VI.search, size: 20, color: V.muted),
+                prefix: Icon(VI.search, size: 20, color: V.muted),
                 action: TextInputAction.search,
                 onChanged: _onChanged,
                 onSubmitted: (v) {
@@ -218,7 +218,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           _q.clear();
                           _run();
                         },
-                        child: const Icon(VI.close, size: 18, color: V.muted)),
+                        child: Icon(VI.close, size: 18, color: V.muted)),
               ),
             ),
             const SizedBox(width: 10),
@@ -228,7 +228,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: n > 0 ? V.maroon : V.fill, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: n > 0 ? V.brand : V.fill, shape: BoxShape.circle),
                   child: Icon(VI.sliders, size: 22, color: n > 0 ? Colors.white : V.maroon),
                 ),
                 if (n > 0)
@@ -240,7 +240,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       height: 18,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                          color: Colors.white, shape: BoxShape.circle, border: Border.all(color: V.maroon)),
+                          color: V.bg, shape: BoxShape.circle, border: Border.all(color: V.maroon)),
                       child: Text('$n', style: ts(9.5, w: FontWeight.w600, color: V.maroon)),
                     ),
                   ),
@@ -279,7 +279,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 else
                   SliverExploreGrid(_items),
                 if (_more)
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                       child: Padding(
                           padding: EdgeInsets.all(20),
                           child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: V.maroon))))),

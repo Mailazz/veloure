@@ -59,7 +59,7 @@ class _BoostScreenState extends ConsumerState<BoostScreen> {
           const ScreenTitle('Feature listing'),
           Expanded(
             child: sa.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: V.maroon)),
+              loading: () => Center(child: CircularProgressIndicator(color: V.maroon)),
               error: (e, _) => ErrorState(friendlyError(e), onRetry: () => ref.invalidate(settingsP)),
               data: (s) {
                 final plans = s.boostPlans;
@@ -90,7 +90,7 @@ class _BoostScreenState extends ConsumerState<BoostScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
-                                color: _plan == p.id ? V.pinkCard : Colors.white,
+                                color: _plan == p.id ? V.pinkCard : V.bg,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(color: _plan == p.id ? V.maroon : V.chipBorder),
                               ),
@@ -119,7 +119,7 @@ class _BoostScreenState extends ConsumerState<BoostScreen> {
                     ),
                   ] else ...[
                     const SizedBox(height: 20),
-                    const Center(child: Icon(VI.clock, size: 52, color: V.maroon)),
+                    Center(child: Icon(VI.clock, size: 52, color: V.maroon)),
                     const SizedBox(height: 16),
                     Center(child: Text('Payment received', style: ts(16, w: FontWeight.w500))),
                     const SizedBox(height: 10),
